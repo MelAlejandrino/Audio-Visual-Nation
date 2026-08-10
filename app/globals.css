@@ -1,26 +1,493 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   Tokens — DIRECTION.md. Near-black ground with a blue cast, so the page reads
+   as an unlit stage rather than a dark-mode toggle.
+
+   This supersedes AUDIO_VISUAL_NATION_DESIGN_SYSTEM.md's warm-paper palette and
+   its "Signal Blue is a signal, never decoration" rule. Blue is the rig now:
+   bloom, wash, wipe, ribbon. It is still the only hue on the page — the
+   restraint moved from "how much blue" to "only ever blue".
+--------------------------------------------------------------------------- */
+
+@theme {
+  --color-ground: #08080a;
+  --color-ground-1: #0e0e11;
+  --color-ground-2: #151519;
+  --color-ground-3: #1d1d22;
+  --color-ground-4: #26262c;
+  --color-ink: #f4f4f6;
+  --color-ink-muted: #9a9aa6;
+  --color-rule: #2a2a31;
+  --color-rule-strong: #4a4a55;
+
+  /* The par can. --signal is the light itself; --signal-hot is what small text
+     has to use to clear 4.5:1 on black; --signal-deep is a ground you can put
+     white on (the closing stage). Checked, not eyeballed. */
+  --color-signal: #4b6fff;
+  --color-signal-hot: #7b93ff;
+  --color-signal-deep: #1b36c8;
+  --color-signal-soft: #c9d3ff;
+  --color-on-signal: #f4f4f6;
+
+  /* Blackout — darker than the ground. Used by the Pressure scene only. */
+  --color-inverse: #000000;
+  --color-on-inverse: #f4f4f6;
+
+  --radius-sm: 2px;
+  --radius: 4px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-condensed: var(--font-anton), var(--font-geist-sans), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    /* clip, not hidden — `hidden` would create a scroll container and kill every
+       sticky scene. Ribbons and marquees overflow horizontally by design. */
+    overflow-x: clip;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+  }
+
+  :focus-visible {
+    /* signal-hot, not signal: a 2px ring at --signal is under 3:1 on black. */
+    outline: 2px solid var(--color-signal-hot);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Typography — two display faces, split by volume.
+
+   Anton screams (hero, scale figure, capability rows, closing). Instrument
+   Serif carries weight (promise, crew, pressure, pull quotes). A headline picks
+   one; never both in the same block.
+
+   Neither face has a second weight. A font-weight utility on either triggers
+   synthetic bold and wrecks the stroke. Don't.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* The scream. Anton is condensed, so it takes viewport width the serif can't. */
+  /**
+   * The wordmark. Three stacked lines of ~6 characters, centred, as large as
+   * will fit — so it has to be sized against BOTH axes at once. The vw term
+   * governs on narrow/tall viewports, the svh term on wide/short ones, and
+   * whichever is smaller wins. Drop either and the mark overflows on half the
+   * devices that exist.
+   */
+  .wordmark {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(3rem, min(27vw, 25svh), 18rem);
+    line-height: 0.78;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  /* The svh term is what keeps a three-line block on the fold with its
+     metadata strip. 19svh cleared the type but pushed the strip off screen. */
+  .scream {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(3.5rem, min(15vw, 16.5svh), 14rem);
+    line-height: 0.82;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+  }
+
+  /* 7.5vw, not 10vw. The headings that use this carry authored line breaks, and
+     at 10vw the longest of them ("Every technical") outran its column and wrapped
+     — which turns a three-line composition into a four-line accident. */
+  .scream-h2 {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 7.5vw, 6.5rem);
+    line-height: 0.85;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+  }
+
+  /* Service panel titles. Bigger than .scream-h2 because these sit on
+     full-bleed photography where a heading has to hold its own against the
+     whole frame, but capped at 9vw so the longest of them ("PROJECTION") stays
+     inside the protected zone of the panel's left scrim. */
+  .scream-panel {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(3rem, 9vw, 7.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  .scream-row {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(2rem, 6vw, 4.75rem);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  /* The figure. Anton numerals at absurd scale — but sized against the column
+     it actually lives in, not the viewport. At 18vw "98.5%" was wider than its
+     grid track and lost the percent sign off the right edge. */
+  .scream-figure {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(4rem, 11vw, 11rem);
+    line-height: 0.8;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(3.25rem, min(13vw, 16svh), 12rem);
+    line-height: 0.88;
+    letter-spacing: -0.03em;
+  }
+
+  @media (min-width: 768px) {
+    .display {
+      font-size: clamp(3rem, min(10.5vw, 15svh), 9rem);
+    }
+  }
+
+  .display-h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 8vw, 6rem);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+
+  /**
+   * Frame captions in the where-we-work film strip. Instrument Serif, all caps.
+   *
+   * The tracking is the reason this is not just `.display-quote uppercase`: every
+   * display class here carries -0.02em to -0.03em, which is correct for
+   * lowercase serif at headline size and wrong for caps — capitals have no
+   * ascender/descender interlock to tighten against, so negative tracking closes
+   * them into a wall. Back to ~0 and they read as a caption.
+   *
+   * The size is set by ONE string: "CORPORATE MEETINGS", 18 characters, which at
+   * this face measures ~9.2em. A frame is 34vw with 1.75rem of padding either
+   * side, so ~2.8vw is what keeps the longest caption on one line and the strip
+   * rhythmically even. **Measure that string before raising either number.**
+   */
+  .display-index {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.5rem, 2.8vw, 2.75rem);
+    line-height: 1;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+  }
+
+  .display-quote {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 5.5vw, 4.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+  }
+
+  /* The machine layer. One size, one tracking, one transform — used everywhere. */
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .body {
+    font-size: 1rem;
+    line-height: 1.625;
+    color: var(--color-ink-muted);
+  }
+
+  /**
+   * Oversized atmospheric type. Never carries meaning — always aria-hidden.
+   *
+   * Both numbers here were retuned for Anton and neither is arbitrary. 22vw was
+   * sized for Instrument Serif, whose letterforms are narrow and open; Anton at
+   * the same size is a wall of slabs wide enough that you read two letters and
+   * the headline in front of it stops being the subject. And 0.06 was tuned for
+   * ink on cream — light on black at that value disappears entirely, but it
+   * climbs fast, so this sits just above the floor.
+   */
+  .ghost {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: 12vw;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    width: max-content;
+    opacity: 0.055;
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion foundation — Framer Motion + Lenis.
+
+   All scroll-linked transforms (pinned scenes, scrubbed parallax, masked
+   reveals, horizontal shelf, progress rules, scroll velocity) live in
+   components/motion.tsx. The spectacle layer — bloom, haze, vignette, grain,
+   ribbons, marquee, chromatic — lives in components/spectacle.tsx and drives
+   these classes with transform/opacity only.
+   Lenis provides smooth scrolling via components/SmoothScroll.tsx.
+   No CSS scroll-driven animations — one coherent motion system everywhere.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* Image grade for a black page. Crushed and cooled: photography sits *in* the
+     ground instead of floating on it as a bright rectangle. Brightness down is
+     the important part — an un-dimmed photo on #08080A is a light source, and
+     then everything competes with it. */
+  .graded {
+    filter: contrast(1.24) saturate(0.82) brightness(0.78);
+  }
+
+  /**
+   * For plates that ARE the subject rather than the atmosphere — currently only
+   * the Services panels.
+   *
+   * No brightness cut, and less added contrast than it started with. AVN's
+   * photography is mostly shot in dark rooms; multiplying that by 0.92 and
+   * pushing contrast to 1.16 crushed the shadows of the darker frames until
+   * panels like LED read as an empty black band. When the image is the section,
+   * the grade's job is to keep it coherent, not to dim it.
+   */
+  .graded-hot {
+    filter: contrast(1.06) saturate(0.95) brightness(1.04);
+  }
+
+  /* Masked line reveal — each line sits inside an overflow-hidden mask.
+     pb-[0.14em] restores descender room the clip would shear. */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Spectacle — the layer the old PLAN.md §25 banned outright.
+
+   Every one of these is a light source on a dark stage. All are aria-hidden and
+   pointer-events-none at the component level; the rules here only describe the
+   paint. JS never touches these properties — it drives transform and opacity.
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* Light blooming out from behind type or a plate edge. */
+  .bloom {
+    position: absolute;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--color-signal) 42%, transparent) 0%,
+      color-mix(in oklab, var(--color-signal) 14%, transparent) 45%,
+      transparent 100%
+    );
+    filter: blur(40px);
+    will-change: transform, opacity;
+  }
+
+  /* Room haze. Kept low: it is the medium light travels through, not a light
+     itself — a soft wash off the top of a stage, nothing more. */
+  .haze {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      100% 60% at 50% 0%,
+      color-mix(in oklab, var(--color-signal) 6%, transparent) 0%,
+      transparent 70%
+    );
+  }
+
+  /* Vignette — pulls the eye to the middle and kills the hard viewport edge. */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 45%, transparent 40%, var(--color-ground) 100%);
+  }
+
+  /**
+   * Film grain. NOT decoration — near-black gradients band badly on 8-bit
+   * displays, and every bloom and haze on this page is a near-black gradient.
+   * Dithering them with noise is the fix. One fixed layer for the whole page.
+   */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+}
+
+/* ---------------------------------------------------------------------------
+   Interaction vocabulary — small and reused.
+   One easing across the whole interaction layer: cubic-bezier(0.4, 0, 0.2, 1).
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* A 1px rule draws left to right, 700ms. Deliberately the SLOWEST response in
+     any compound hover: the underline is still drawing after the title has
+     settled, which is what makes a hover read as designed rather than switched.
+     scaleX, not background-size, so it stays on the compositor. */
+  .underline-reveal {
+    position: relative;
+  }
+
+  .underline-reveal::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -0.3em;
+    height: 1px;
+    width: 100%;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .underline-reveal:hover::after,
+  a:hover .underline-reveal::after,
+  a:focus-visible .underline-reveal::after,
+  button:hover .underline-reveal::after,
+  button:focus-visible .underline-reveal::after,
+  .group:hover .underline-reveal::after,
+  .group:focus-visible .underline-reveal::after {
+    transform: scaleX(1);
+  }
+
+  /* Underlined at rest, the rule LEAVES on hover. Used once, on the hero's
+     secondary link, to separate it from the primary button without inventing
+     another visual style. */
+  .underline-retract::after {
+    transform: scaleX(1);
+    transform-origin: right center;
+    transition-duration: 500ms;
+  }
+
+  a:hover .underline-retract::after,
+  a:focus-visible .underline-retract::after {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  /* The universal outbound signal. 4px at 500ms: a fast 4px move is a twitch, a
+     slow one is a lean. */
+  .arrow {
+    display: inline-block;
+    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  a:hover .arrow,
+  a:focus-visible .arrow,
+  button:hover .arrow,
+  button:focus-visible .arrow,
+  .group:hover .arrow,
+  .group:focus-visible .arrow {
+    transform: translate3d(4px, -4px, 0);
+  }
+
+  /* The arrow that appears rather than nudges: reserve its space so nothing
+     reflows when it arrives. */
+  .arrow-appear {
+    display: inline-block;
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+    transition:
+      opacity 500ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .group:hover .arrow-appear,
+  .group:focus-within .arrow-appear {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* The image grows inside its own crop, never the frame. 700ms because larger
+     elements get longer durations. On black, a hovered plate also lifts out of
+     the grade — the crush comes off and the photo turns the lights on. */
+  .plate-zoom {
+    transition:
+      transform 700ms cubic-bezier(0.4, 0, 0.2, 1),
+      filter 700ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .group:hover .plate-zoom,
+  .group:focus-within .plate-zoom {
+    transform: scale(1.05);
+    filter: contrast(1.14) saturate(1) brightness(1);
+  }
+
+  /* The entire tactile vocabulary. A downward press is honest; an upward lift is
+     the shadow idiom this system rejects. */
+  .press {
+    transition:
+      background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .press:active {
+    transform: scale(0.98);
+  }
+
+  /**
+   * Reduced motion: the movement goes, the paint stays. Bloom, haze and the
+   * vignette are static gradients — they are the art direction, not the
+   * animation, and removing them would hand a motion-sensitive visitor a
+   * different (and much duller) design rather than the same one held still.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .underline-reveal::after,
+    .arrow,
+    .arrow-appear,
+    .plate-zoom,
+    .press {
+      transition: none;
+    }
+
+    .press:active {
+      transform: none;
+    }
+  }
 }
