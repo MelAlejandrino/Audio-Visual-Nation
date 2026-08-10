@@ -4,7 +4,6 @@ import Image from "next/image";
 import { motion, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
-  Eyebrow,
   Lines,
   Reveal,
   Rule,
@@ -109,13 +108,10 @@ export function WhereWeWorkScene() {
         <Rule />
         <div className="mt-6 grid gap-y-10 md:grid-cols-12 md:gap-x-8">
           <div className="md:col-span-7">
-            <Reveal>
-              <Eyebrow className="text-signal-hot">{whereWeWork.eyebrow}</Eyebrow>
-            </Reveal>
-            {/* Sentence case. The eyebrow above is mono caps and every frame
+            {/* Sentence case. Every frame
                 caption below is serif caps; a third caps register in between
                 flattens the hierarchy instead of building it. */}
-            <Lines as="h2" lines={whereWeWork.lines} className="display mt-8 text-ink" />
+            <Lines as="h2" lines={whereWeWork.lines} className="display text-ink" />
           </div>
           <div className="md:col-span-4 md:col-start-9 md:self-end md:pb-3">
             <Reveal delay={0.12}>
@@ -184,9 +180,6 @@ function Strip({ scrub }: { scrub: boolean }) {
 
 const FRAME = "relative h-[54svh] w-[76vw] shrink-0 snap-center overflow-clip lg:h-[64svh]";
 
-/** Zero-padded, matching the (01) — 09 counters on the Services panels. */
-const COUNT = String(industries.length).padStart(2, "0");
-
 function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolean }) {
   const progress = useSceneProgress();
   /**
@@ -208,9 +201,6 @@ function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolea
     return (
       <article className={`${FRAME} bg-signal-deep lg:w-[26vw]`}>
         <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-7">
-          <p className="mono text-signal-soft">
-            ({row.n}) — {COUNT}
-          </p>
           <p className="display-index mt-3 text-[clamp(2.25rem,4.4vw,4rem)] leading-[0.9] text-on-inverse">
             {row.lines?.map((line) => (
               <span className="block" key={line}>
@@ -258,10 +248,7 @@ function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolea
         href={row.href}
         className="absolute inset-0 flex flex-col justify-end p-6 lg:p-7"
       >
-        <span className="mono text-signal-hot">
-          ({row.n}) — {COUNT}
-        </span>
-        <span className="display-index mt-3 block text-ink">{row.title}</span>
+        <span className="display-index block text-ink">{row.title}</span>
       </Caption>
 
       {row.href ? (

@@ -1,6 +1,5 @@
 import {
   Drift,
-  Eyebrow,
   Lines,
   Plate,
   Reveal,
@@ -67,25 +66,11 @@ export function ServicesScene() {
         <Rule />
         <div className="mt-6 grid gap-y-8 md:grid-cols-12 md:gap-x-8">
           <Drift y={[60, -40]} className="md:col-span-9">
-            <Reveal>
-              <Eyebrow className="text-signal-hot">{services.eyebrow}</Eyebrow>
-            </Reveal>
             <Lines
               as="h2"
               lines={services.lines}
-              className="scream-h2 mt-6 text-ink"
+              className="scream-h2 text-ink"
             />
-          </Drift>
-          <Drift
-            y={[-25, 45]}
-            className="md:col-span-3 md:col-start-10 md:self-end md:pb-2"
-          >
-            <Reveal delay={0.12}>
-              <p className="mono text-ink-muted">
-                {String(services.rows.length).padStart(2, "0")} technical
-                disciplines
-              </p>
-            </Reveal>
           </Drift>
         </div>
       </div>
@@ -147,13 +132,7 @@ export function ServicesScene() {
               />
 
               <div className="relative mx-auto flex h-full w-full max-w-[1280px] flex-col justify-center px-6">
-                <Reveal>
-                  <p className="mono text-signal-hot">
-                    ({row.n}) — {String(services.rows.length).padStart(2, "0")}
-                  </p>
-                </Reveal>
-
-                <h3 className="scream-panel mt-5 text-ink">{row.title}</h3>
+                <h3 className="scream-panel text-ink">{row.title}</h3>
 
                 <Reveal delay={0.1}>
                   <p className="mono mt-6 max-w-md text-ink-muted md:mt-8">

@@ -79,7 +79,6 @@ export const hero = {
  * `focus` values can go with it.
  */
 export const services = {
-  eyebrow: "(01) — Services",
   lines: ["Every technical", "role a show", "needs."],
   rows: [
     { n: "01", title: "Audio", detail: "Engineering · Technician · Stagehand", image: img.console, focus: "50% 45%" },
@@ -98,7 +97,6 @@ export const services = {
 };
 
 export const whereWeWork = {
-  eyebrow: "(02) — Where we work",
   /** "Where We Work" is a live-site headline (docs/inventory.md), stacked to two lines. */
   lines: ["Where", "we work"],
   deck: "From the show floor to the concert stage. Technical crews wherever the event is.",
