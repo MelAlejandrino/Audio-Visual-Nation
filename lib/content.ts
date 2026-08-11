@@ -63,8 +63,26 @@ export const cta = {
   },
 };
 
+/**
+ * The banner commercial — AVN's own edit, not stock. It is the hero.
+ *
+ * UNLIKE EVERY OTHER MEDIA ENTRY HERE, THIS ONE CARRIES CONTENT. The animated
+ * `AUDIO VISUAL NATION` title is inside the footage, and so is a sound design.
+ * That is why the hero's h1 is `sr-only` rather than absent, and why the video
+ * is the only one on the site that is not silent by construction.
+ *
+ * `alt` is empty because the video is not the accessible route to that content —
+ * the sr-only h1 and lead are. Generated from the client's 92 MB master by
+ * `scripts/optimize-banner-video.ps1`; never point this at a raw delivery.
+ */
+export const banner: Media = {
+  src: "/stock-media/banner/loop.mp4",
+  poster: "/stock-media/banner/poster.jpg",
+  alt: "",
+};
+
 export const hero = {
-  /** The wordmark, stacked. This is the h1 — the company name is the headline. */
+  /** The company name. Now animated inside `banner`, so this is the sr-only h1. */
   wordmark: ["Audio", "Visual", "Nation"],
   // Authored line. Not a claim — it states what the company does, which the source supports.
   lines: ["We make", "the show", "happen."],

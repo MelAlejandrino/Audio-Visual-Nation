@@ -46,79 +46,205 @@ A headline picks one or the other. Never both in the same block.
 `components/Loader.tsx` runs on **every visit** — no sessionStorage, no "already
 seen" flag. That is deliberate; don't add one.
 
-Two stacked panels lift away in sequence, black then signal-blue, over ~1.1s. A
-curtain going up before a show — which is also why the reveal runs
-bottom-to-top: a rising curtain uncovers the floor first.
+**The curtain does not lift itself, and it no longer lifts at all.** It counts,
+it arms, then it waits to be tapped. Three states — *arming → standby →
+blackout*.
+
+**The gate is the desk in standby.** The banner commercial carries its own
+broadcast overlay — corner brackets, a lat/long readout, `CHANNELS 128 / 128`, a
+UTC clock, a channel meter up the right edge, `STATUS LIVE`, big outlined
+condensed type. The curtain wears the same instrument before the show, so
+tapping through is not a cut between two visual worlds: it is one readout going
+live. Concretely, and all of it mirrored from the asset rather than invented:
+
+- The **corner brackets** frame the same rectangle the video frames. They are
+  the one element that survives the cut unchanged.
+- The **counter is said twice** — `000`–`100` in Anton, and the same number as
+  `CHANNELS 000 / 128` arming beneath it.
+- The **UTC clock runs for real**, starting from a placeholder so the server and
+  the first client render agree.
+- `STATUS` reads **`Arming` → `Standby` → `Live`**, and flips to signal-hot on
+  the tap.
+- The **meter idles on its own timers** (prime-ish periods so the bars never
+  lock into step) and **leans toward the pointer's height** — the desk
+  responding to the hand on it. On the tap every bar slams to full: master up.
+
+**The label is outlined, and the fill is the light.** A sprung follow-spot
+tracks the pointer: a screen-blended bloom on the panel, and a radial mask that
+reveals a filled copy of `Tap to begin` only where the light falls. **The stroke
+is what guarantees legibility** (15:1 on ground) — the spot only ever *adds*
+brightness, so the label is never dependent on where the cursor happens to be.
+It defaults to centre and breathes on its own timer, which is what makes it work
+on touch, where a pointer never arrives at all.
+
+> `mask-image` resolves against the **element's** box, not the viewport, so the
+> pointer has to be rebased into the label's coordinates or the spot sits off to
+> the right of the cursor. The label's origin is measured on arming and on
+> resize — never per pointer move, which would force a layout read every frame —
+> and held in motion values so re-measuring costs no React render.
+
+**That tap is load-bearing, not theatre.** It is the user gesture the sound
+depends on. Browsers reject unmuted `play()` without prior engagement with the
+origin, so an auto-lifting curtain made the hero's audio a coin-flip that mostly
+landed on muted. The gate makes it deterministic, and it satisfies WCAG 1.4.2 by
+construction rather than by fallback — nothing plays until the visitor asks.
+
+**The synchronous dispatch is the mechanism.** `begin()` fires `avn:loaded`
+*synchronously* from the click handler; React flushes that discrete update before
+the task ends, so `HeroScene`'s effect calls `play()` while the activation from
+that very tap is still live. **Move that dispatch behind a timeout or an `await`
+and the sound silently stops working** — with no error, on a path no type
+checker can see.
+
+### The blackout — why nothing slides
+
+The curtain used to slide away bottom-to-top over ~1.1s. **Against this footage
+that was wrong**, and measurably so: the banner opens explosively, and a curtain
+still travelling while the picture detonates reads as two things happening at
+once rather than one thing starting.
+
+**The footage names the correct transition.** Its first **320ms are pure black**
+(YAVG 16.8 — limited-range black) before it ramps to ~100 over the following
+0.7s. It already opens the way a show opens: out of darkness. So the curtain
+stops lifting and goes dark instead, inside that window:
+
+| ms from tap | What moves |
+|---|---|
+| 0 | `play()` from frame 0 — the picture is black |
+| 0–120 | Blue panel dims out *behind* the black one |
+| 0–140 | Content extinguishes: label, brackets, meter slam to full and go |
+| 140–320 | Black panel fades — **black over black, an invisible seam** |
+| 320 | Curtain unmounted; the picture starts to come up |
+
+**Black fading over black is why there is no join to see.** The blue panel has
+to be gone *first*: it is only revealed as the front panel clears, so a slower
+blue fade would flash a blue wash over the video at precisely the wrong moment.
+Widen any of these numbers and the seam starts to show. Re-measure the opening
+black window if the client ever supplies a new cut:
+
+```bash
+ffmpeg -i public/stock-media/banner/loop.mp4 -t 3 \
+  -vf "signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null -
+```
 
 - **The counter is not pure theatre.** It eases 0 → 100 over 1.5s for the look,
-  but the exit is *additionally* gated on the window `load` event, so a slow
+  but arming is *additionally* gated on the window `load` event, so a slow
   connection genuinely waits. A 4s ceiling caps both.
+- **The bottom-to-top reveal is gone with the slide.** It was there because a
+  rising curtain uncovers the floor first; there is no longer a curtain in
+  motion to have a direction.
 - **Two failsafes, both load-bearing.** `requestAnimationFrame` does not run in a
-  hidden tab, so a purely rAF-driven loader left in a background tab would still
-  be covering the page when the visitor switched to it — permanently. A
-  `setTimeout` forces the lift, and a second one forces the unmount (because
-  `onAnimationComplete` never fires while hidden either). Timers still fire when
-  hidden; rAF does not. Do not remove either.
+  hidden tab, so a purely rAF-driven loader left in a background tab would never
+  reach its armed state — the visitor would come back to a curtain with no way
+  through. A `setTimeout` forces the arm, and a second one forces the unmount
+  after lifting (because `onAnimationComplete` never fires while hidden either).
+  Timers still fire when hidden; rAF does not. Do not remove either.
+- **It stops being a `progressbar` once armed.** Leaving `aria-valuenow` on it
+  announces a finished loading bar over the control you actually need to press.
+  Focus moves to the button the moment it exists.
+- **One handler, on the container.** The button carries no `onClick` — a pointer
+  click and a keyboard Enter/Space both bubble to the same place, which is also
+  what makes "tap anywhere" and "tab to a real button" the same code path.
 - **The handoff is an attribute plus an event**, read through
   `useLoaded()` / `useSyncExternalStore`. It fires when the curtain *starts*
   lifting, so the hero rises into the gap rather than popping in after.
-- Under `prefers-reduced-motion` it holds at 100 and cross-fades out instead of
-  sliding.
+- Under `prefers-reduced-motion` it arms after 400ms and cross-fades out instead
+  of sliding. The gate still appears — it is a gesture, not motion.
 
-Only the hero's two dramatic layers are gated on it — the wordmark and the
-plates. The smaller furniture settles behind the curtain, so the stage is
-already dressed when it clears and the big elements arrive last.
+**The cost, stated plainly: nobody sees the site until they tap.** That is a real
+conversion cost, and the reason the armed state is one obvious control with a
+full-viewport hit area rather than a composition. If it is ever judged too
+expensive, the way back is one line — call `begin()` from the ceiling timer
+instead of `arm()`; the hero still handles a muted start.
+
+The hero's floor furniture and its playback are gated on this. The video starts
+at the curtain lift, not before: a title animation that plays out behind an
+opaque loader is a title animation nobody saw.
 
 ### The hero
 
-A live concert loop (`public/stock-media/concert-stock.mp4`, 1280×720, ~11s)
-plays behind everything — the page's largest source of movement and the room the
-whole hero is lit against. Over it: an exploded contact sheet of six production
-stills, a marquee running the floor — and `AUDIO / VISUAL / NATION` dead centre at
-`min(27vw, 25svh)`.
+**The commercial is the composition.** `public/stock-media/banner/loop.mp4` —
+AVN's own 48s editorial spot, 1920×1080, played full-bleed and ungraded. It
+animates `AUDIO VISUAL NATION` in its own type and carries a sound design.
+Around it: a marquee on the floor, and a bar of CTAs, metadata and a scroll cue
+along the bottom. **The middle of the frame is empty by design.**
 
-> Beams and a cursor-following spot were both built here and both cut. The
-> video does the lighting; adding fixtures on top of it only fought the footage.
-> **The two diagonal ribbons went the same way**: a loop of running text crossing
-> the headline competes with it instead of framing it. The marquee stays because
-> it runs along the floor, clear of the type — but it lost its scroll-velocity
-> boost, as did the wordmark's RGB split. Velocity-driven type reads as jitter.
+> **What the spot replaced, and why.** This scene used to build its own title: a
+> 27vw CSS wordmark with a colour wave, dead centre, and an exploded contact
+> sheet of six production stills swimming against the pointer at up to 68px of
+> depth. All of it is gone. It existed to manufacture a title treatment the
+> footage now delivers, and keeping it meant occluding the one asset we were
+> asked to feature and dimming an edited spot by 62% to survive on top of it.
+> The earlier cuts still hold for the same reason: beams, a cursor-following
+> spot and two diagonal ribbons were each built and each cut because the video
+> does the lighting and anything laid over it fights the footage. The marquee
+> survives because it stays on the floor, clear of everything.
 
-**The video's scrim is load-bearing.** At full brightness the footage is a light
-source: the plates stop reading as separate objects, and white type over a
-cutting camera loses contrast several times a
-second. `brightness(0.62)` plus a 62% ground scrim was measured against every
-frame of the clip — worst-case luminance behind the wordmark is 0.049, so white
-holds 10.6:1 throughout. **Change either value and re-measure**; a single
-screenshot proves nothing about a moving image.
+**Two scrims, two narrow bands, and nothing across the middle.** The old hero
+dimmed the entire frame to 38% to protect type. These pay only for the top and
+bottom and leave the middle ~54% of the picture untouched:
 
-It is decorative, muted and `aria-hidden`, with `bg-ground` behind it so the
-stage is still black if it fails to load, and it holds its first frame under
-`prefers-reduced-motion` rather than looping.
+| Band | Paint | Protects |
+|---|---|---|
+| Top 16% | `from-ground/92 → /85 at 55% → transparent` | The nav, which is fully transparent at scrollY 0 |
+| Bottom 30% | `from-ground/96 → /88 at 63% → transparent` | The CTA row and the metadata strip |
 
-**Chaos works because exactly one thing is stable.** The wordmark is perfectly
-centred, perfectly symmetrical, never rotated, and counter-swims at only 8px.
-Everything else is off-axis and moving. Rotate the mark too and the composition
-stops reading as designed and starts reading as broken.
+**The alphas are measured, not chosen.** Box-averaged over text-sized cells
+across all 1199 frames, *both* bands peak at full white (Y=235, limited range) —
+this is a bright spot top and bottom, median cell 161 top / 135 bottom. Worst
+case, 11px `--ink-muted` (L=0.327) needs **0.83** ground behind it to clear
+4.5:1; white `--ink` needs only 0.58. Every value above is the 0.83 plus margin,
+which puts `--ink-muted` at ~4.9:1 and `--ink` at ~12.5:1 against a pure-white
+frame. **Re-measure if either moves**, and measure the way this was measured:
+peak-pixel luma is useless here (it hits 255 on nearly every frame), so average
+into cells the size of a text run first. A single screenshot proves nothing
+about a moving image.
 
-Three constraints hold it legible:
+```bash
+ffmpeg -i public/stock-media/banner/loop.mp4 \
+  -vf "crop=iw:ih*0.20:0:ih*0.80,scale=32:6:flags=area,signalstats,\
+metadata=print:key=lavfi.signalstats.YMAX:file=-" -f null -
+```
 
-- **The plates clear the centre.** `PLOT` positions are pushed to the edges so
-  the mark has an unlit corridor through the middle. Nothing bright crosses the
-  middle third, or the type sits on photographic noise.
+**This video is not decorative, which makes it the one exception on the site.**
+Every other clip here is silent, `aria-hidden` and safe to fail. This one holds
+the company name and the audio, so:
 
-Pointer position drives every layer at its own depth, so the stage swims the
-moment the cursor moves — alive on first visit without needing a scroll or a
-click. Depth is literal: the wordmark counter-swims 8px and its three lines
-drift at 10/20/13px, the plates up to 68px. The plates also carry a slow idle
-float on their own timers, which is what keeps the stage alive before anyone
-touches it — and on touch, where there is no pointer to swim against, it is the
-only movement they get. The primary CTA is magnetised through a padded hit area
-larger than the button itself, so the magnet has somewhere to pull from.
+- The `h1` did not disappear with the CSS wordmark — it is `sr-only`, alongside
+  `hero.lead`. That is the video's text alternative, which is why `banner.alt`
+  is empty.
+- `bg-ground` sits behind it and the poster (frame 1, effectively black —
+  YAVG 0.9) covers the buffer gap, so the stage is still black if it never loads.
+- Under `prefers-reduced-motion` it holds the poster: no playback, no audio.
 
-The per-line wordmark drift lives on the **mask**, not the inner span: the mask
-is `overflow: hidden` for the vertical reveal, so an x transform inside it
-shears the letters off at the line box.
+**Sound, and how the gate pays for it.** The brief was autoplay with sound; no
+browser permits it unprompted. The loader's `Tap to begin` is what makes it work
+— see the load-in above — so `v.muted = false; v.play()` runs inside a live user
+activation and simply succeeds. The muted fallback stays anyway: it now covers
+the curtain being bypassed rather than the common case. Losing the sound is an
+acceptable failure; a hero that never plays is not. **`muted` is set as a
+property, not a JSX attribute** — React does not reliably reflect that one.
+
+The toggle is a real `<button>` in the tab order, deliberately *outside* the
+`aria-hidden` spectacle layer. WCAG 1.4.2 requires a mechanism to stop audio
+that plays for more than three seconds, and this runs for 48. Its label names
+the action (`Sound on` / `Sound off`); `aria-pressed` carries the state.
+
+**The asset is transcoded, never shipped raw.** The client master is 92 MB at
+15.9 Mbps — unshippable behind a loader with a 4s ceiling.
+`scripts/optimize-banner-video.ps1` produces the 16.5 MB `+faststart` pair, and
+the master lives in gitignored `stock-source/`. CRF 27 was measured, not
+guessed: SSIM against the master is 0.9856 at 16.5 MB versus 0.9903 at 24.7 MB.
+Five thousandths for a third of the bytes.
+
+**Letterbox past 4:3, and the predicate is the aspect ratio, not a breakpoint.**
+`object-cover` on a 16:9 clip shows a horizontal slice of (viewport ratio ÷ 16:9)
+— 90% at 1440×900, 75% at 4:3, and **26% on a 390×844 phone**, which cuts the
+animated title in half. Below 4:3 it letterboxes against `bg-ground` and reads
+as a cinema frame.
+
+The primary CTA is still magnetised through a padded hit area larger than the
+button itself, so the magnet has somewhere to pull from.
 
 ### Services
 
@@ -297,7 +423,8 @@ fill the screen.
   real links at opacity 0 for most of the section, and the `onFocus` handoff that fixes that for
   where-we-work only works on something focusable. A scrimmed plate is cheaper than that hazard.
 - **`.scream-stage` and `.scream-numeral`** are sized here: the title against "PROFESSIONAL CREW"
-  (~7.1em of Anton) and the numeral against both axes like `.wordmark`, since it is cropped
+  (~7.1em of Anton) and the numeral against both axes — `clamp(_, min(Xvw, Ysvh), _)`, the pattern
+  the deleted `.wordmark` used — since it is cropped
   horizontally and must not outgrow a short landscape viewport. The numeral is `aria-hidden` graphic
   material at 15%; the readable number is the 11px mono marker.
 - **What was tried and cut, twice.** A procedural SVG schematic assembling on scroll — it was an

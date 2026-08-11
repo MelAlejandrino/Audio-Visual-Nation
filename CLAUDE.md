@@ -36,9 +36,11 @@ app/globals.css           tokens, both display faces, spectacle paint, interacti
 components/Loader.tsx     the every-visit curtain + useLoaded()
 components/motion.tsx     scroll-linked transforms — SceneTrack, ScenePin, Lines, Reveal, Plate…
 components/spectacle.tsx  the lighting layer — Bloom, Haze, Vignette, Marquee
-components/scenes/        HeroScene, ServicesScene, WhereWeWorkScene (pinned film strip),
+components/scenes/        HeroScene (full-bleed banner commercial), ServicesScene,
+                          WhereWeWorkScene (pinned film strip),
                           GetStartedScene (pinned image teardown)
 lib/content.ts            every claim, service name, contact detail and image
+scripts/                  ffmpeg transcodes for the service clips and the banner
 ```
 
 Componentise around **scenes**, not reusable UI cards. A generic `Card` component is a design
@@ -59,6 +61,19 @@ failure here, not reuse.
 - **A scrim that dims a photograph and a scrim that protects type are two scrims.** If one element
   does both, the type loses its measured ground the moment the image brightens. `GetStartedScene`
   has both and `DIRECTION.md` records why.
+- **The hero video is the one asset on the site that is not decorative.** It carries the animated
+  wordmark and a sound design, so the `h1` is `sr-only` rather than absent, the sound toggle is a
+  real focusable button outside the `aria-hidden` spectacle layer (WCAG 1.4.2), and the clip cannot
+  be treated as safe-to-fail. Every *other* clip here is silent, `aria-hidden` and decorative.
+- **Unmuted autoplay does not exist.** Browsers reject `play()` on an unmuted element without prior
+  media engagement. The loader's `Tap to begin` gate is what supplies the gesture; the hero's muted
+  fallback covers the gate being bypassed — don't "fix" that path away, and set `muted` as a
+  property, not a JSX attribute.
+- **The loader's `avn:loaded` dispatch must stay synchronous inside the click handler.** The hero's
+  unmuted `play()` rides the user activation from that tap. Wrap the dispatch in a `setTimeout` or
+  an `await` and the sound stops working silently — no error, and nothing types it.
+- **Never ship a client video raw.** Masters go in gitignored `stock-source/`; `public/` gets the
+  transcoded `+faststart` pair from `scripts/`. Pick CRF by measuring SSIM, not by eye.
 - **`ScenePin` / `SceneLayer` / `Bloom` are unused by the page.** Where-we-work pins with its own
   sticky div rather than `ScenePin` because only the strip pins, not the masthead. They stay exported
   and correct; the rules below are what the next `SceneLayer` scene will need. `Bloom` reads scene
@@ -84,9 +99,17 @@ failure here, not reuse.
 - **Before debugging parallax, reload the page.** After a hot reload while scrolled deep,
   scroll-linked components remount reading progress as 1 and sit frozen at the end of their range.
   It looks identical to broken parallax and isn't.
-- **The loader shows on every visit. Don't add a "seen it" flag.** And don't remove its two
-  `setTimeout` failsafes — rAF and `onAnimationComplete` never fire in a hidden tab, so without
-  them a page opened in a background tab stays behind the curtain forever.
+- **The loader shows on every visit. Don't add a "seen it" flag.** It counts, arms, then waits for
+  a tap — three states, and the tap is the user gesture the hero's sound depends on. Don't remove
+  its two `setTimeout` failsafes: rAF and `onAnimationComplete` never fire in a hidden tab, so
+  without them a page opened in a background tab never even reaches its armed state.
+- **The curtain blacks out, it does not lift, and the timings are measured from the footage.** The
+  banner holds pure black for its first 320ms; the whole exit fits inside that, so it is black
+  fading over black. Don't restore the slide and don't widen the durations without re-measuring —
+  `DIRECTION.md` has the table and the ffmpeg command.
+- **The gate's spot may only ever add light.** The `Tap to begin` label is stroked, and the
+  pointer-driven mask reveals a filled copy on top. Legibility must never depend on where the
+  cursor is — that is what makes a follow-spot on a control safe rather than a stunt.
 - **Contrast is checked, not eyeballed.** Light text on `--signal` fails (3.8:1). Bloom over blue
   lifts the ground and breaks white text. `DIRECTION.md` has both numbers.
 - **The spectacle layer is always `aria-hidden` + `pointer-events-none`**, and drives only
