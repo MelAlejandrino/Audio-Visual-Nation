@@ -337,12 +337,12 @@ export function Loader() {
               <SoundRings reduce={!!reduce} />
 
               <span className="mono relative text-ink-muted transition-colors duration-300 group-hover:text-ink group-focus-visible:text-ink">
-                House lights down · Tap to
+                House lights down
               </span>
 
-              <span className="relative block">
+              <span className="relative block text-center">
                 {/* The stroked copy is the real, always-legible label. */}
-                <span className="gate-type gate-outline block">Begin</span>
+                <span className="gate-type gate-outline block">Tap to Begin</span>
 
                 {/* The lit copy. Identical box, filled, revealed only where the
                     spot falls — so the light adds and never subtracts. */}
@@ -351,7 +351,7 @@ export function Loader() {
                   className="gate-type absolute inset-0 block text-ink"
                   style={{ maskImage: spotMask, WebkitMaskImage: spotMask }}
                 >
-                  Begin
+                  Tap to Begin
                 </motion.span>
               </span>
 

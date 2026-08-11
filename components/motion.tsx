@@ -474,6 +474,7 @@ export function Plate({
   motion: mode = "settle",
   dy = "8%",
   overhang = 14,
+  driftWindow = 100,
   hoverZoom = false,
   bloom = false,
   grade = "cool",
@@ -494,11 +495,41 @@ export function Plate({
    * `dy × (1 + 2 × overhang/100)`. Keep that product comfortably below
    * `overhang` or the crop exposes ground at the extremes.
    *
-   * Worked example — overhang 22, dy 13%: image is 144% tall, travel is
-   * 13 × 1.44 = 18.7% of the panel each way against a 22% margin. Safe, with
-   * ~3% spare. Want more travel? Raise overhang first, then dy.
+   * Worked example — Services runs overhang 26, dy 15%: image is 152% tall,
+   * travel is 15 × 1.52 = 22.8% of the panel each way against a 26% margin. Safe,
+   * with ~3% spare.
+   *
+   * **OVERHANG IS A ZOOM CONTROL, NOT JUST A MARGIN — this is the trap.** The
+   * crop is `100vw` wide by `(100 + 2 × overhang)%` of the element tall, and the
+   * media fills it with `object-cover`. Past the point where that box is taller
+   * than the source's aspect ratio allows, cover starts scaling by HEIGHT, and
+   * every extra percent of overhang crops the sides in. On a 16:9 clip in a
+   * 1440×900 window over a 60svh panel: overhang 26 is ~1.02x, 40 is 1.20x, 60
+   * is **1.47x** — nearly half the frame gone. Raising overhang to buy travel
+   * pays for it in composition, and that bill arrives on desktop first.
+   *
+   * So: to move the image FURTHER, raise overhang. To move it FASTER, use
+   * `window` — it costs nothing.
    */
   overhang?: number;
+  /**
+   * The share of the element's crossing, in percent, that the drift is spread
+   * over. 100 (default) is the full crossing: viewport height + element height.
+   *
+   * THIS IS THE RATE KNOB, and it is the free one. Travel is a distance; what
+   * reads as parallax is distance ÷ scroll, and the full crossing is ~1.5 screens
+   * of scroll on a 60svh band — enough to dilute a large travel into a movement
+   * nobody notices. Narrowing the window keeps the same travel and spends it over
+   * less scroll, with no change to the crop and therefore no zoom.
+   *
+   * The cost is at the ends: outside the window the image is clamped, so the
+   * element enters and leaves holding still. Keep it above ~70 or the panel is
+   * visibly frozen for the first half of its life on screen.
+   *
+   * Named `driftWindow`, not `window`, only so nothing in this component ever
+   * shadows the global.
+   */
+  driftWindow?: number;
   /** Grows inside its own crop when an ancestor `.group` is hovered. */
   hoverZoom?: boolean;
   /** Spills signal-blue light past the crop. Costs a screen-blend layer. */
@@ -516,7 +547,17 @@ export function Plate({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  /**
+   * `driftWindow` 100 gives exactly `["start end", "end start"]` — the full
+   * crossing — so the default is unchanged for every caller that ignores it.
+   * Anything less pulls both edges in symmetrically, compressing the same travel
+   * into less scroll without touching the crop.
+   */
+  const inset = (100 - driftWindow) / 2;
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: [`start ${100 - inset}%`, `end ${inset}%`],
+  });
   const smooth = useSpring(scrollYProgress, SPRING);
   const velocity = useScrollVelocity();
 

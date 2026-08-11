@@ -94,7 +94,14 @@ export function ServicesScene() {
           <li className="mb-0" key={row.n}>
             {/* Full-bleed in width, ~60svh in height. Slightly shorter on
                 phones, where 60svh of a tall viewport plus the gap makes the
-                section a long thumb journey for nine services. */}
+                section a long thumb journey for nine services.
+
+                DO NOT SHRINK THIS TO BUY PARALLAX. It works — a shorter band
+                leaves more of the un-zoomed clip hanging outside the crop, so
+                the no-zoom travel budget goes from ±25% of the panel at 60svh
+                to ±48% at 46svh — and it is still the wrong trade. The panel
+                height is the section's rhythm, not a tuning knob. Buy travel
+                with `overhang` and pay for it in crop instead. */}
             <article className="relative h-[52svh] w-full overflow-clip md:h-[60svh]">
               {/* Plate must be WRAPPED to be positioned, never given `absolute`
                   directly: it hardcodes `relative` on its own wrapper, the two
@@ -102,13 +109,48 @@ export function ServicesScene() {
                   to zero height with the image invisible.
 
                   `hot` grade: everywhere else photography is crushed down into
-                  the black ground, but here it IS the section. */}
+                  the black ground, but here it IS the section.
+
+                  TRAVEL AND ZOOM ARE ONE KNOB, so the clip alone can never
+                  carry this. The crop is 100vw wide by `100 + 2 × overhang`
+                  percent of the panel tall and the clip fills it with
+                  `object-cover`, so once that box outgrows 16:9 every extra
+                  percent crops the sides in — 52 is 1.36x, 60 is 1.47x, 75 is
+                  1.67x *and* starts upscaling a 1920x1080 source. There is no
+                  cleverness that extends the budget; it is set by the source's
+                  aspect ratio.
+
+                  52/23% spends what is affordable: image 204% tall, travel 23%
+                  *of that* = 46.9% of the panel each way — 253px each way on a
+                  540px band, ~507px end to end, at a 1.36x crop with no
+                  meaningful upscale (2.04 x 540 = 1102px, wanting 1961px of a
+                  1920px source).
+
+                  THE OTHER HALF COMES FROM THE TITLE MOVING THE OTHER WAY, and
+                  that is the part that was missing. Parallax is *relative*
+                  motion; a single sliding image has nothing to be relative to,
+                  which is why every increase to `overhang` read as a smaller
+                  gain than the maths promised. The title block counter-drifts
+                  ±80px against the clip, so the differential the eye actually
+                  integrates is ~667px, not 507px — and those 160px cost no crop,
+                  no pixels and no zoom.
+
+                  `driftWindow` 75 is the last of the free rate: crossing is
+                  `(window/100) x viewport + panel height`, so 1215px here
+                  instead of 1440px. Its floor is ~70, below which the panel
+                  visibly freezes on entry and exit.
+
+                  A SHORTER PANEL WOULD MAKE ALL OF THIS FREE — at 46svh the
+                  no-zoom budget is ±48% of the panel instead of ±25% — and it is
+                  still not on the table. The band height is the section's
+                  rhythm. Don't. */}
               <div className="absolute inset-0">
                 <Plate
                   media={row.image}
                   motion="drift"
-                  overhang={22}
-                  dy="13%"
+                  overhang={52}
+                  dy="23%"
+                  driftWindow={75}
                   grade="hot"
                   sizes="100vw"
                   className="h-full w-full"
@@ -141,7 +183,23 @@ export function ServicesScene() {
                 className="absolute inset-0 bg-linear-to-r from-ground/78 via-ground/26 via-55% to-transparent"
               />
 
-              <div className="relative mx-auto flex h-full w-full max-w-[1280px] flex-col justify-center px-6">
+              {/* THE TITLE COUNTER-DRIFTS, and it is half the parallax.
+                  The clip travels DOWN as the panel rises; this goes UP, so the
+                  differential the eye integrates is the sum of the two rather
+                  than the clip alone. 160px of it, and unlike overhang it costs
+                  nothing — no crop, no upscale, no zoom. It is also what makes
+                  the panel read as a window with something behind it instead of
+                  a picture with a caption stuck on.
+
+                  ±80px against a 540px band, so the block stays well inside its
+                  own panel at both extremes — this displaces, it never reveals,
+                  and nothing here may drift far enough to leave the scrims that
+                  are protecting it. `Drift` returns the settled position under
+                  reduced motion, so the type is simply centred there. */}
+              <Drift
+                y={[80, -80]}
+                className="relative mx-auto flex h-full w-full max-w-[1280px] flex-col justify-center px-6"
+              >
                 <h3 className="scream-panel text-ink">{row.title}</h3>
 
                 <Reveal delay={0.1}>
@@ -149,7 +207,7 @@ export function ServicesScene() {
                     {row.detail}
                   </p>
                 </Reveal>
-              </div>
+              </Drift>
             </article>
           </li>
         ))}

@@ -108,17 +108,20 @@ export function WhereWeWorkScene() {
         <Rule />
         <div className="mt-6 grid gap-y-10 md:grid-cols-12 md:gap-x-8">
           <div className="md:col-span-7">
-            {/* Sentence case. Every frame
-                caption below is serif caps; a third caps register in between
-                flattens the hierarchy instead of building it. */}
-            <Lines as="h2" lines={whereWeWork.lines} className="display text-ink" />
+            {/* Same Anton caps as the Services and Get-started mastheads, and as
+                the frame captions below — one display register for the beat. */}
+            <Lines as="h2" lines={whereWeWork.lines} className="scream-h2 text-ink" />
           </div>
           <div className="md:col-span-4 md:col-start-9 md:self-end md:pb-3">
             <Reveal delay={0.12}>
-              <p className="body max-w-sm">{whereWeWork.deck}</p>
+              <p className="deck max-w-sm">{whereWeWork.deck}</p>
             </Reveal>
+            {/* Serif too, one step down. This is a claim in the company's own
+                voice, not machinery — as 11px mono caps it read as a system
+                label sitting under a sentence, which is two voices for one
+                thought. Size carries the hierarchy instead of face. */}
             <Reveal delay={0.2}>
-              <p className="mono mt-6 text-ink-muted">{whereWeWork.positioning}</p>
+              <p className="deck mt-5 max-w-sm text-base">{whereWeWork.positioning}</p>
             </Reveal>
           </div>
         </div>

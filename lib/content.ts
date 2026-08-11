@@ -48,6 +48,40 @@ export const img = {
     src: `${MEDIA}/miami-avn-crew-1024x768.jpg`,
     alt: "An Audio Visual Nation crew in black crew shirts gathered by their truck on a sunny day.",
   },
+  /**
+   * THE ARENA. A packed hall mid-show: crowd to the horizon, a wide LED wall over
+   * the stage, truss-mounted movers cutting beams through haze. It is the
+   * "massive live event" frame PLAN §39 asked for and that this repo spent its
+   * whole life believing did not exist.
+   *
+   * IT WAS NEVER MISSING — THE INVENTORY WAS JUST INCOMPLETE. docs/inventory.md
+   * was built from the homepage and /about-us/ only, so it catalogued seven
+   * images. The case-study pages carry a dozen more, this among them
+   * (/case-studies/conferences/). **The catalogue's scope was a footnote and the
+   * conclusion drawn from it — "no crowd or LED-wall photograph is published" —
+   * became a design constraint for four scenes.** Re-scrape before trusting it
+   * again.
+   *
+   * 2048×1148 and natively 16:9, which makes it the largest and best-shaped asset
+   * available — it goes full-bleed without upscaling, unlike every 1024×768 frame
+   * above and unlike `Seamlessly-Executed-Events.webp` (699×566), which held this
+   * slot briefly and was too small for it.
+   *
+   * PROVENANCE, AND IT IS A DIFFERENT KIND FROM THE REST OF THIS FILE. This is
+   * licensed stock that AVN publishes, not AVN's own documentary photography the
+   * way the Miami crew shot is. It carries no claim — the alt describes the room,
+   * and nothing on the page says this is an AVN show. Keep it that way: it may
+   * not be captioned as their work.
+   *
+   * The colour is magenta-and-cyan stage lighting, which is outside the page's
+   * blue-only palette and stays anyway. The palette rule governs *design* chrome;
+   * a photograph of a lit show is the product, and desaturating concert lighting
+   * to obey a token would be the tail wagging the dog.
+   */
+  arena: {
+    src: `${MEDIA}/AdobeStock_610669679-scaled.jpeg`,
+    alt: "A packed arena mid-show: the crowd with hands raised, a wide LED wall above the stage, and truss-mounted moving lights cutting beams through haze.",
+  },
 } satisfies Record<string, Media>;
 
 export const nav = [
@@ -236,22 +270,28 @@ export const industries = [
  * either and re-measure — a wrap turns a two-line composition into a three-line
  * accident.
  *
- * THE PHOTOGRAPHY, AND THE GAP IT IS WORKING AROUND. docs/inventory.md is
- * explicit that AVN publishes no full-stage, LED-wall or crowd-spectacle frame,
- * so the finale cannot have the "massive live event" photograph the direction
- * asks for. The honest closest is a camera operator shooting a speaker with an
- * audience in the foreground — a live event genuinely in progress, just not a
- * wide one. The scene compensates with staging rather than with a better
- * photograph: it crops that frame very wide, holds it under a heavy scrim for
- * most of the section and lifts the scrim at the end, so the impact comes from
- * the reveal instead of from the subject. **If AVN ever supplies the wide stage
- * frame the inventory asks for, `layers.show` is a one-line swap and the scene
- * gets its intended climax for free.**
+ * THE PHOTOGRAPHY, AND THE GAP THAT TURNED OUT NOT TO EXIST. This scene shipped
+ * on the premise — recorded in docs/inventory.md — that AVN publishes no
+ * full-stage, LED-wall or crowd-spectacle frame, so the finale used a camera
+ * operator shooting a speaker with a blurred audience: a live event genuinely in
+ * progress, just not a wide one. The staging compensated, cropping it very wide
+ * and holding it under a heavy scrim so the impact came from the reveal rather
+ * than the subject.
  *
- * `Seamlessly-Executed-Events.webp` is in the media library and is on-message by
- * name, but the inventory records no published alt text for it and nobody has
- * confirmed what it depicts. Authoring a description for an image no one has
- * looked at is the exact thing that file exists to prevent, so it stays out.
+ * The premise was false. docs/inventory.md was built from the homepage and
+ * /about-us/ only — a scope note that quietly hardened into a fact — and the
+ * case-study pages carry a dozen uncatalogued images including `img.arena`: a
+ * packed hall, a wide LED wall, movers cutting through haze, 2048×1148 and
+ * natively 16:9. `layers.show` is that now, and the scene finally has the climax
+ * it was designed around instead of a stand-in.
+ *
+ * The stand-in before it was `Seamlessly-Executed-Events.webp` — right subject,
+ * 699×566, too small to go full-bleed without a ~2x upscale. Kept in the
+ * inventory, out of this file.
+ *
+ * PROVENANCE NOTE, AND IT IS THE ONE THING TO BE CAREFUL WITH. `img.arena` is
+ * licensed stock AVN publishes, not AVN's own work like the Miami crew shot. It
+ * carries no claim here and must not be captioned as their event.
  *
  * REPETITION. Every one of the six photographs is already used two or three
  * times across Services and Where we work, so a fourth appearance is
@@ -293,16 +333,27 @@ export const getStarted = {
    * `show` is underneath everything from the first frame, dark, and becomes the
    * whole screen at the end. It is the room the section is lit in and the payoff
    * in the same layer.
-   * `detail` is the fast foreground accent, a specialist at work. Desktop only.
+   * `detail` and `detailPair` are the fast foreground accents — the two solo
+   * portraits that flank stage 02. Desktop only. They are a PAIR on purpose: the
+   * crew shot behind them is sixteen people at once, and one specialist beside it
+   * reads as an unrelated inset. Two, at different sizes and counter-moving, read
+   * as *individuals* — which is what "book a professional crew" is actually
+   * promising. Both are single-subject, both shot tight, so they pair cleanly;
+   * neither repeats the group.
    */
   layers: {
     aperture: { image: img.controlRoom, focus: "50% 45%" },
     crew: { image: img.crew, focus: "50% 45%" },
-    /* Focus sits high: this frame's lower half is an out-of-focus audience
-       foreground (see the LED note in `services`), and it is cropped very wide
-       here, so a centred crop would be a band of blur. */
-    show: { image: img.cameraEvent, focus: "55% 32%" },
+    /* Near-centred, and it can afford to be: the frame is natively 16:9, so
+       nothing here crops it hard. 45% rather than 50% keeps the LED wall and the
+       beam work in shot when the finale crops wider than the source. */
+    show: { image: img.arena, focus: "50% 45%" },
     detail: { image: img.lighting, focus: "50% 40%" },
+    /* The camera operator: tight, single subject, shot from behind like the
+       lighting tech, and the only portrait in the library not already used in
+       this scene. Focus left of centre — the operator is on the left of the frame
+       and the right half is camera body. */
+    detailPair: { image: img.camera, focus: "38% 42%" },
   },
   close: "Ready to make it happen?",
   primary: { label: "Request crew", href: `${SITE}/request-a-quote/` },

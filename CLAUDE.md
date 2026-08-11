@@ -94,8 +94,21 @@ failure here, not reuse.
 - **Never pass `absolute` to `Plate`.** Its wrapper hardcodes `relative`; the two position
   utilities collide and the plate silently collapses to zero height — no error, just an invisible
   image. Wrap it in a positioned div and give the plate `h-full w-full`.
-- **Services' parallax has a hard ceiling.** `Plate motion="drift"` overhangs the crop by 14%, so
-  `dy` past ~11% exposes the image edge. See `DIRECTION.md` for the maths.
+- **`Plate`'s `overhang` is a zoom control, not just a parallax margin.** The crop is `100vw` by
+  `100 + 2 × overhang` percent tall and the media fills it with `object-cover`, so once that box
+  outgrows the source's 16:9 every extra percent crops the sides in — 26 is ~1.02x, 40 is 1.20x, 60
+  is 1.47x on a 1440×900 desktop. A 16:9 clip in a 60svh full-bleed panel has a **±25% no-zoom
+  travel budget** and nothing extends it — it is set by the source's aspect ratio. Travel must stay
+  under `overhang`: `dy × (1 + 2 × overhang/100) < overhang`. Services runs 52/23% at window 75 — a
+  deliberate 1.36x crop, and the last value before a 1920×1080 source starts upscaling.
+- **A sliding image is only half a parallax — counter-drift the other layer.** Parallax is
+  *relative* motion, so raising `overhang` always reads as less than the maths promises. Services'
+  title block runs `Drift y={[80, -80]}` against the clip's downward travel: +160px of differential
+  for no crop, no upscale, no zoom. **Reach for this, and for `driftWindow` (rate, free, floor ~70),
+  before raising `overhang` (distance, paid in crop).**
+- **Do not shrink the service panels to buy parallax.** It works — ±25% budget at 60svh becomes ±48%
+  at 46svh — and it was tried and reverted. The band height is the section's rhythm. Tables in
+  `DIRECTION.md`.
 - **Before debugging parallax, reload the page.** After a hot reload while scrolled deep,
   scroll-linked components remount reading progress as 1 and sit frozen at the end of their range.
   It looks identical to broken parallax and isn't.

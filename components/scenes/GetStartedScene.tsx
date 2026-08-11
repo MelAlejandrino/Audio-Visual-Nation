@@ -61,7 +61,7 @@ import { getStarted } from "@/lib/content";
  * dead travel — the last thing to move is the scrim lifting off the show at 0.95.
  *
  * INSIDE A PIN, LAYERS DISPLACE. At progress 0 this is a finished composition:
- * the aperture assembled and centred, stage 01's numeral and title settled, the
+ * the aperture assembled and centred, stage 01's title settled, the
  * show dark behind it. Nothing important is waiting on a scroll that might not
  * come, which is also why the masthead sits ABOVE the pin in normal flow.
  *
@@ -162,20 +162,25 @@ const TEAR = {
 } as const;
 
 /**
- * Type choreography. The numeral and the title move in different directions by
- * different amounts on purpose — the numeral slides horizontally and the title
- * vertically, so a handover reads as two objects rather than one block sliding.
+ * Type choreography — one object per stage now, and it moves vertically.
+ *
+ * THERE WAS A CROPPED `01`/`02`/`03` BEHIND EACH TITLE and it is gone. It slid
+ * horizontally while the title slid vertically, so a handover read as two objects
+ * rather than one block; that was the argument for it and it was a good one. It
+ * lost to a simpler one: the section already says "in 3 simple steps" in its own
+ * deck, the `<ol>` says it structurally, and a 24rem numeral at 20% white behind
+ * a 7.5rem title is the third telling of a fact nobody needed twice. What is left
+ * is the title alone, which is what the stage is actually about.
  *
  * TRAVEL IS ROUGHLY HALF WHAT IT WAS AND EVERY WINDOW IS WIDER. The first cut
- * moved the title 104 → -96px and the numeral 210 → -190px through handover
- * windows only 0.12 of progress wide. On a 200svh track that is ~200px of type
- * displacement inside about 25svh of scroll, which is what made the section feel
- * like it was snapping between states rather than dissolving between them.
+ * moved the title 104 → -96px through handover windows only 0.12 of progress
+ * wide. On a 200svh track that is ~200px of type displacement inside about 25svh
+ * of scroll, which is what made the section feel like it was snapping between
+ * states rather than dissolving between them.
  *
- * Now: ~58/-54 for the title, ~112/-104 for the numeral. Same gesture, same
- * independence between the two objects, about a third of the speed. **If it ever
- * needs to feel calmer again, widen the windows before shrinking the travel** —
- * travel is what makes the handover legible at all.
+ * Now ~58/-54. Same gesture, about a third of the speed. **If it ever needs to
+ * feel calmer again, widen the windows before shrinking the travel** — travel is
+ * what makes the handover legible at all.
  *
  * OPACITY IS TIGHTER THAN POSITION, DELIBERATELY. The label reaches full in ~0.08
  * while it drifts over ~0.13, so it spends as little time as possible half
@@ -195,17 +200,14 @@ const STAGES = [
   {
     opacity: { at: [0, 0.26, 0.34], to: [1, 1, 0] },
     title: { at: [0, 0.26, 0.38], to: [0, 0, -54] },
-    numeral: { at: [0, 0.26, 0.38], to: [0, 0, -104] },
   },
   {
     opacity: { at: [0.4, 0.48, 0.66, 0.74], to: [0, 1, 1, 0] },
     title: { at: [0.39, 0.52, 0.64, 0.78], to: [58, 0, 0, -54] },
-    numeral: { at: [0.39, 0.52, 0.64, 0.78], to: [112, 0, 0, -104] },
   },
   {
     opacity: { at: [0.8, 0.88, 1], to: [0, 1, 1] },
     title: { at: [0.79, 0.92, 1], to: [58, 0, -20] },
-    numeral: { at: [0.79, 0.92, 1], to: [112, 0, -36] },
   },
 ] as const;
 
@@ -294,7 +296,7 @@ export function GetStartedScene() {
           </div>
           <div className="md:col-span-4 md:col-start-9 md:self-end md:pb-3">
             <Reveal delay={0.12}>
-              <p className="body max-w-sm">{getStarted.deck}</p>
+              <p className="deck max-w-sm">{getStarted.deck}</p>
             </Reveal>
           </div>
         </div>
@@ -347,14 +349,17 @@ function Stage() {
   const swim = useSwim(!!reduce);
   const velocity = useScrollVelocity();
 
-  const { aperture, crew, show, detail } = getStarted.layers;
+  const { aperture, crew, show, detail, detailPair } = getStarted.layers;
 
   /* Depth is literal, and ordered: the show is furthest away and barely swims,
-     the detail plate is nearest and swims most. */
+     the detail plate is nearest and swims most. The paired portrait sits between
+     the crew and the near plate — it is the second of two, so it reads as the
+     further one on every axis it has. */
   const showDepth = useDepth(swim, 10);
   const crewDepth = useDepth(swim, 26);
   const apertureDepth = useDepth(swim, 15);
   const detailDepth = useDepth(swim, 46);
+  const pairDepth = useDepth(swim, 32);
 
   /* THE SHOW. Full-bleed from the first frame and almost entirely scrimmed —
      it is the room the section is lit in long before it is the payoff. */
@@ -425,6 +430,24 @@ function Stage() {
   const detailX = useScrub([0.46, 0.58], ["36%", "0%"]);
   const detailOpacity = useScrub([0.46, 0.56, 0.64, 0.74], [0, 1, 1, 0]);
   const detailVelocity = useTransform(velocity, (v) => v * 24);
+
+  /* THE PAIRED PORTRAIT. Everything about it is the detail plate one step back
+     and one beat later, which is what makes two plates read as a pair rather than
+     as two of the same thing:
+       — it travels DOWN while the detail travels up, so the pair has relative
+         motion of its own and the eye reads depth between them rather than one
+         block sliding;
+       — it arrives at 0.50 against 0.46 and clears at 0.76 against 0.74, so they
+         enter and leave as a sequence. Still fully gone before label 03 at 0.80,
+         which is the invariant the whole scene is built on;
+       — smaller travel, smaller swim, less velocity throw. Further away.
+     The x slide is NEGATIVE because this one sits on the left: both plates enter
+     from the nearest frame edge, which is what makes them a mirrored pair rather
+     than two things travelling the same way. */
+  const pairY = useScrub([0, 1], ["-26%", "26%"]);
+  const pairX = useScrub([0.5, 0.62], ["-26%", "0%"]);
+  const pairOpacity = useScrub([0.5, 0.6, 0.66, 0.76], [0, 1, 1, 0]);
+  const pairVelocity = useTransform(velocity, (v) => v * 14);
 
   return (
     <div
@@ -502,12 +525,29 @@ function Stage() {
         </motion.div>
       </motion.div>
 
-      {/* ── the fast foreground plane. Desktop only: it is the layer to drop
-             when there are fewer pixels and less GPU, and the composition does
-             not depend on it. ─────────────────────────────────────────────── */}
+      {/* ── the fast foreground plane, and it is a PAIR of solo portraits.
+             Desktop only: these are the layers to drop when there are fewer
+             pixels and less GPU, and the composition does not depend on them.
+
+             WHY TWO. Stage 02 is "book a professional crew" over a photograph of
+             sixteen people at once. A single portrait beside that group reads as
+             an unrelated inset; two, one at each edge and moving against each
+             other, read as individuals — which is the thing being booked. They
+             frame the crew rather than sitting next to it.
+
+             BOTH SIT ABOVE THE TYPE SCRIMS (`z-10`), and that is the codebase's
+             own rule rather than a convenience: a scrim that protects type and a
+             scrim that dims a photograph are two different scrims. The left ramp
+             below runs to 0.76 at the very edge of the frame — correct for the
+             title in the bottom-left corner, and it would have painted the left
+             portrait's inner third nearly black. Raising the pair out of it
+             leaves the ramp doing only the job it was measured for, and keeps the
+             two plates lit identically, which a mirrored pair has to be. Neither
+             reaches the title's band (they bottom out near 57% of the viewport
+             against a title that starts around 75%). ──────────────────────── */}
       <motion.div
         aria-hidden
-        className="absolute right-[7vw] top-[12%] hidden aspect-[3/4] w-[22vw] lg:block"
+        className="absolute right-[6vw] top-[9%] z-10 hidden aspect-[3/4] w-[20vw] lg:block"
         style={{
           y: detailY,
           x: detailX,
@@ -523,8 +563,39 @@ function Stage() {
               src={detail.image.src}
               alt=""
               fill
-              sizes="24vw"
+              sizes="22vw"
               style={{ objectPosition: detail.focus }}
+              className="graded object-cover"
+            />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+
+      {/* The second of the pair, on the OPPOSITE edge — mirrored against the
+          first at the same inset and the same top, so the two bracket the crew
+          shot between them. Slightly narrower (18vw against 20vw) and travelling
+          the other way: a true mirror would read as a symmetrical device, and
+          this beat wants two people rather than a diptych. */}
+      <motion.div
+        aria-hidden
+        className="absolute left-[6vw] top-[9%] z-10 hidden aspect-[3/4] w-[18vw] lg:block"
+        style={{
+          y: pairY,
+          x: pairX,
+          opacity: pairOpacity,
+        }}
+      >
+        <motion.div className="absolute inset-0" style={{ y: pairVelocity }}>
+          <motion.div
+            className="absolute inset-0 overflow-clip bg-ground-3"
+            style={{ x: pairDepth.x, y: pairDepth.y }}
+          >
+            <Image
+              src={detailPair.image.src}
+              alt=""
+              fill
+              sizes="17vw"
+              style={{ objectPosition: detailPair.focus }}
               className="graded object-cover"
             />
           </motion.div>
@@ -578,11 +649,10 @@ function Stage() {
 
       {/**
        * An ORDERED LIST, and that is load-bearing now that the visible `01`
-       * eyebrow is gone. The big numeral is `aria-hidden` graphic material, so
-       * with the mono marker removed there was nothing left conveying that these
-       * are three steps in sequence. `<ol>` carries the ordinal structurally —
-       * a screen reader announces "list, 3 items, 1 …" and the design gets to
-       * drop the label.
+       * eyebrow AND the big numeral are both gone. Nothing visible conveys that
+       * these are three steps in sequence any more, so `<ol>` is the only thing
+       * carrying the ordinal — a screen reader announces "list, 3 items, 1 …" and
+       * the design gets to drop the count. **Do not swap this for divs.**
        *
        * Bare positioning context otherwise: no padding, no max-width. Each item
        * carries the page container itself so all three share one bottom anchor
@@ -661,13 +731,16 @@ function Slab({
 }
 
 /**
- * One stage's label: a cropped numeral behind, and a two-line title.
+ * One stage's label: a two-line title, and nothing else.
  *
- * NO MONO EYEBROW. The `01` marker above the title was saying the same thing
- * three times over — as the numeral behind, as the eyebrow, and as the list
- * position — and it was the one piece of small furniture in a composition whose
- * whole argument is scale. The numeral is now the only number, `aria-hidden` at
- * 20%, and the enclosing `<ol>` is what tells assistive tech these are steps.
+ * NO NUMBER AT ALL, IN ANY FORM. This went through three: a mono `01` eyebrow, a
+ * 24rem cropped numeral behind the title, and the list position. The eyebrow went
+ * first as the one piece of small furniture in a composition whose whole argument
+ * is scale; the numeral went second because it was still the same fact told twice
+ * more, and the deck already opens with "in 3 simple steps". **The enclosing
+ * `<ol>` is now the only thing conveying sequence, which is why it is not
+ * decorative markup** — a screen reader announces "list, 3 items, 1 …" and the
+ * design gets to drop the count entirely.
  *
  * BOTH LINES ARE SOLID WHITE. A previous cut set line one to 65% to build
  * hierarchy inside the label; at this size it did not read as hierarchy, it read
@@ -689,7 +762,6 @@ function StageType({
   const stage = STAGES[index];
   const opacity = useScrub(stage.opacity.at, stage.opacity.to);
   const titleY = useScrub(stage.title.at, stage.title.to);
-  const numeralX = useScrub(stage.numeral.at, stage.numeral.to);
 
   return (
     <motion.li
@@ -697,19 +769,6 @@ function StageType({
       style={{ opacity }}
     >
       <div className="relative mx-auto w-full max-w-[1280px] px-6">
-        {/* Anchored to the container rather than the viewport, so it stays behind
-            the title at every width. It crops against the pin's clip whenever
-            the container is near the viewport width, and simply sits in the
-            margin on a very wide screen — behind the title is the requirement,
-            cropped is the bonus. */}
-        <motion.span
-          aria-hidden
-          className="scream-numeral absolute bottom-[-0.14em] left-[-5vw] -z-10 block text-ink/20"
-          style={{ x: numeralX }}
-        >
-          {step.n}
-        </motion.span>
-
         <motion.h3 className="scream-stage text-white" style={{ y: titleY }}>
           {step.label.map((line) => (
             <span className="block" key={line}>
@@ -764,15 +823,9 @@ function Stills() {
             aria-hidden
             className="absolute inset-0 bg-linear-to-r from-ground/72 via-ground/22 via-62% to-transparent"
           />
-          {/* Same lockup as the pinned stage — numeral as graphic material, no
-              eyebrow, both lines solid. The `<ol>` carries the ordinal. */}
+          {/* Same lockup as the pinned stage — no number in any form, both lines
+              solid. The `<ol>` carries the ordinal. */}
           <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[1280px] px-6 pb-10">
-            <span
-              aria-hidden
-              className="scream-numeral absolute bottom-[-0.1em] left-[-5vw] -z-10 block text-ink/20"
-            >
-              {step.n}
-            </span>
             <h3 className="scream-stage relative text-white">
               {step.label.map((line) => (
                 <span className="block" key={line}>

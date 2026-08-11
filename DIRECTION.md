@@ -25,11 +25,16 @@ Two display faces, split by volume:
 
 | Face | Role |
 |---|---|
-| **Anton** (`--font-condensed`) | The scream — hero, services rows, the figure |
-| **Instrument Serif** (`--font-display`) | The weight — where-we-work heading, the close |
-| Geist / Geist Mono | Body and the machine layer |
+| **Anton** (`--font-condensed`) | The scream — hero, services rows, where-we-work and its captions, the figure |
+| **Instrument Serif** (`--font-display`) | The voice — every deck (`.deck`), the close |
+| Geist / Geist Mono | The machine layer |
 
 A headline picks one or the other. Never both in the same block.
+
+**Three registers, three jobs.** Anton shouts, the serif speaks, the mono layer reports. Every
+masthead is `.scream-h2`; every sentence under a masthead is `.deck`; every label, coordinate,
+caption-of-record and button is `.mono`. There is no fourth voice — the decks used to be set in
+Geist Sans, which belonged to none of the three and is why the sans is now body default only.
 
 ## Scope — five beats
 
@@ -265,12 +270,77 @@ motion would flatten the only one that matters.
 - **svh, not vh.** Mobile browser chrome makes `vh` taller than the visible
   area, and a band sized in `vh` gets its bottom edge cropped under the URL bar.
 - **The parallax maths, and its ceiling.** `Plate motion="drift"` renders the
-  image at 128% of panel height, offset `-14%`, translating `dy` of its own
-  height. At `dy="10%"` that is 12.8% of the panel each way (~25% end to end).
-  Measured on a 561px band: image 718px, overhang 79px each side, max travel
-  71.8px — **8px of margin.** The overhang is what guarantees no edge is ever
-  exposed, so **`dy` past ~11% starts showing ground.** Vertical only;
+  image at `100 + 2 × overhang` percent of panel height and translates `dy` *of
+  its own height*, so travel in panel terms is `dy × (1 + 2 × overhang/100)` and
+  has to stay under `overhang`. Services runs **overhang 52, dy 23%**: image
+  204% tall, travel 46.9% of the panel each way, ~94% end to end. Measured on a
+  540px band: image 1102px, overhang 281px each side, max travel 253px — **28px
+  of margin.** Past that the crop exposes ground at the extremes. Vertical only;
   horizontal drift on a full-bleed panel has nowhere to hide.
+- **THE CLIP IS ONLY HALF THE PARALLAX. The title counter-drifts.** Parallax is
+  *relative* motion, and a single sliding image has nothing to be relative to —
+  which is why every increase to `overhang` read as a smaller gain than the maths
+  promised. The title block runs `Drift y={[80, -80]}`, travelling **up** as the
+  clip travels **down**, so the differential the eye integrates is ~667px against
+  the clip's 507px. Those 160px cost no crop, no pixels and no zoom, and they are
+  what makes a panel read as a window with something behind it rather than a
+  picture with a caption on it. **Reach for this before `overhang`.**
+- **TRAVEL AND ZOOM ARE THE SAME KNOB.** The crop is `100vw` wide by
+  `100 + 2 × overhang` percent of the panel tall, and the media fills it with
+  `object-cover`. A 16:9 clip only has so much image hanging above and below that
+  crop before cover has to scale up: on a 1440×900 window over a 60svh band that
+  is 810px of clip in a 540px panel, so **±25% of the panel is the entire no-zoom
+  budget.** No amount of cleverness extends it — it is set by the source's aspect
+  ratio. Past 25:
+
+  | overhang | crop zoom | frame visible | 1920×1080 source |
+  |---|---|---|---|
+  | 26 | ~1.02x | ~98% | downsamples |
+  | **52** | **1.36x** | **74%** | ~1.02x, fine |
+  | 60 | 1.47x | 68% | ~1.10x upscale |
+  | 75 | 1.67x | 60% | ~1.25x upscale |
+
+  The section runs 52 because distance is what this beat wants; the crop is the
+  stated price, and 52 is also the last value before the clips start upscaling.
+  The bill arrives on desktop first, and 16:10 laptops are the binding case (16:9
+  windows have a ±33% budget).
+- **Shrinking the panel to buy travel is off the table.** It does work — a shorter
+  band leaves more of the un-zoomed clip outside the crop, so the budget goes from
+  ±25% of the panel at 60svh to ±48% at 46svh, and the current travel would be
+  free. It was tried and reverted: **the band height is the section's rhythm, not
+  a tuning knob.** Buy travel with `overhang` and pay in crop, or with the title's
+  counter-drift and pay nothing.
+- **Rate is what reads as parallax, not distance — and `driftWindow` is the free
+  knob.** Travel spread over the panel's whole crossing is ~1.5 screens of
+  scroll, enough to dilute a large distance into a movement nobody notices.
+  `driftWindow` narrows the scroll span the same travel is spent over, with no
+  change to the crop and therefore no zoom. Measured on a 60svh band in a 900px
+  viewport:
+
+  | setting | travel each way | end to end | px of image per px scrolled | zoom |
+  |---|---|---|---|---|
+  | 22 / 13%, window 100 | 18.7% | 202px | ~0.14 | 1.0x |
+  | 26 / 15%, window 80 | 22.8% | 246px | ~0.20 | ~1.02x |
+  | 45 / 22%, window 80 | 41.8% | 452px | ~0.36 | 1.27x |
+  | **52 / 23%, window 75** | **46.9%** | **507px** | **~0.42** | **1.36x** |
+  | + title counter-drift | — | **667px differential** | **~0.55** | unchanged |
+
+  **Further: raise `overhang`, pay in crop. Faster over the same distance: narrow
+  `driftWindow`, free. More apparent motion at any distance: counter-drift another
+  layer, free.**
+- **The window is a weaker lever than it looks.** Crossing distance is
+  `(window/100) × viewport + panel height`, and the panel term does not shrink:
+  on a 60svh band in a 900px viewport, window 100 is 1440px and window 80 is
+  1260px — **1.14x, not 1.4x.** Most of any rate gain still has to come from
+  travel, which is what makes the zoom ceiling the binding constraint.
+- **`driftWindow`'s floor is ~70.** Outside the window the drift is clamped, so
+  the panel enters and leaves holding still. Below ~70 that freeze covers the
+  first half of the panel's life on screen and reads as broken parallax rather
+  than as a fast one.
+- **The no-zoom ceiling at 60svh is ~0.21px per px** — overhang ≤26 and window
+  ≥70 bound it, ~1.5x the original setting. Everything past that is bought with
+  crop, at roughly 1.20x zoom per 0.05px/px, **or with panel height, which costs
+  nothing but rhythm.**
 - **Content is vertically centred in its panel.** Because the band is shorter
   than the viewport it is always fully on screen while the panel is visible — no
   position maths, at any breakpoint. It travels with its panel and has no motion
@@ -325,9 +395,12 @@ each frame travels right, so the photographs lag their frames.
 - **The 98.5% figure is no longer on the page.** Its copy stays in `lib/content.ts`, unused and still
   only usable as a set with its qualifier — the provenance work is the expensive part, and the next
   beat that wants a statistic wants that one.
-- `.display-index` exists because every other display class carries -0.02em/-0.03em tracking, which
-  is right for lowercase serif at headline size and closes caps into a wall. Its size is set by one
-  string: "CORPORATE MEETINGS" on one line inside a 34vw frame.
+- **The heading and the captions are both Anton.** The masthead is `.scream-h2`, the same class the
+  Services and Get-started mastheads use, and the frame captions are `.display-index` — one display
+  register for the beat rather than a serif caption under a condensed heading.
+- `.display-index` keeps ~0 tracking because every other display class carries -0.02em/-0.03em, which
+  is right for lowercase at headline size and closes caps into a wall. Its size is set by one
+  string: "CORPORATE MEETINGS" (~8.3em in Anton) on one line inside a 34vw frame.
 
 ### Get started
 
@@ -343,6 +416,34 @@ fill the screen.
 - **The offset is the effect.** Three adjacent slabs each `cover`-cropping the same file show three
   different crops and read as three photographs. `w-[300%]` plus `left: index × -100%` is what makes
   them one image until they move. Break it and the whole section collapses into a card layout.
+- **Stage 03 has its arena, and the gap that justified the stand-in never existed.** The finale used a
+  camera operator shooting a speaker with a blurred audience because `docs/inventory.md` recorded that
+  AVN publishes no crowd or LED-wall frame. It publishes one:
+  `AdobeStock_610669679-scaled.jpeg` — packed hall, wide LED wall, movers cutting beams through haze,
+  **2048×1148 and natively 16:9**, the largest and best-shaped asset on the site. It goes full-bleed
+  with no upscale. It was invisible because that catalogue only covered the homepage and
+  `/about-us/`, and the case-study pages were never scraped. **A scope note became a design
+  constraint for four scenes.** One caveat that travels with it: it is licensed stock, not AVN's own
+  work, so it carries no claim and must never be captioned as their event.
+- **The stage colour is outside the palette on purpose.** The arena is magenta-and-cyan stage
+  lighting, and the page is otherwise blue-only. The palette rule governs *design* chrome; a
+  photograph of a lit show is the product. `graded-hot` leaves it at 0.95 saturation and it stays
+  there — desaturating concert lighting to obey a token is the tail wagging the dog.
+- **The foreground accent is a PAIR of solo portraits, one at each edge.** Stage 02 is "book a
+  professional crew" over sixteen people at once; a single portrait beside that group reads as an
+  unrelated inset. Two — the lighting tech `right-[6vw] w-[20vw]`, the camera operator
+  `left-[6vw] w-[18vw]` — *bracket* the crew shot instead. They counter-move (one up, one down), each
+  slides in from its own nearest frame edge, and they arrive as a sequence (0.46 and 0.50), so the
+  pair has relative motion of its own rather than sliding as a block. Not a true mirror — equal sizes
+  would read as a symmetrical device rather than as two people. Both clear before label 03 at 0.80,
+  same invariant as everything else here. Desktop only: they are the layers to drop when there are
+  fewer pixels.
+- **The pair sits at `z-10`, above the type scrims, and that is the two-scrims rule not a
+  convenience.** The left ramp runs to 0.76 at the frame edge — correct for the title in the
+  bottom-left, and it would have painted the left portrait's inner third nearly black. A scrim that
+  protects type and a scrim that dims a photograph are two scrims; raising the pair out of the first
+  leaves it doing only the job it was measured for, and keeps both plates lit identically, which a
+  pair has to be.
 - **`Plate` cannot be used inside this pin.** Its parallax is `useScroll` with viewport offsets — an
   element-crossing measurement that freezes when the element is sticky. Every layer in the pin is a
   plain `next/image` scrubbed against scene progress. `Plate` is still right for the finale, which is
@@ -378,8 +479,8 @@ fill the screen.
     aperture grows through stage 01, the crew through stage 02, and the show scales and brightens
     across the whole track. That is the difference between cinematic and frozen.
   Current settings: 360svh, handover windows ~0.08 opacity / ~0.13 position (≈21svh), title ±56px,
-  numeral ±108px, shear 1°. `getStarted.timeline.check.mjs` asserts no handover falls under 15svh and
-  that both holds still move.
+  shear 1°. `getStarted.timeline.check.mjs` asserts no handover falls under 15svh and that both holds
+  still move.
 - **A LABEL MUST NEVER CAPTION THE PREVIOUS IMAGE, and the margin is not where you think.** The
   outgoing image has to reach opacity 0 *before the incoming label is above 0* — not merely before the
   label finishes arriving. The first cut ran the tear to 0.62 while label 02 lit at 0.37, so "BOOK A
@@ -404,14 +505,13 @@ fill the screen.
   edge, because group scale compounds the travel. A modest drift plus an opacity ramp reads as
   material clearing the stage, and nothing can strand at an edge because nothing is there when it
   arrives. Slabs dissolve at 0.62–0.84, the crew after them at 0.70–0.94, so the show is last.
-- **The stage labels carry no eyebrow number.** The `01` marker was saying the same thing three times
-  — as the numeral behind the title, as the eyebrow, and as the list position — and it was the only
-  small furniture in a composition whose argument is scale. The numeral is the only number now,
-  `aria-hidden` at 20%, which means **the `<ol>` is load-bearing**: it is the only thing left telling
-  assistive tech these are three ordered steps. Hierarchy moved inside the type instead — line one is
-  the connective phrase at 65% white, line two the payload noun at full white, so the eye lands on
-  EVENT NEEDS / PROFESSIONAL CREW / SUCCESSFUL EVENT. Break the labels after a function word and you
-  orphan a two-letter line at 120px of Anton, which reads as a mistake.
+- **The label break is the only hierarchy inside a stage title, and both lines are solid white.** Every
+  label is [connective] / [two-word payload], so the eye lands on EVENT NEEDS / PROFESSIONAL CREW /
+  SUCCESSFUL EVENT. A cut that set line one to 65% white to build hierarchy read as type that had
+  failed to finish fading in — at this size anything less than opaque looks like a rendering fault, and
+  the break already does the work. Break after a function word instead and you orphan a two-letter
+  line at 120px of Anton, which reads as a mistake. (For the numbers that used to sit here, see the
+  type-class note below.)
 - **The tear is re-blocked, not disabled, in portrait.** Three slabs across a phone are 110px slivers,
   and moving them sideways reads as a glitch. Portrait scatters them along the long axis — up, right,
   down. Same choreography, different frame. This is the one thing that cannot be a media query,
@@ -422,11 +522,16 @@ fill the screen.
 - **The CTA is in normal flow, not the tail of the track.** Scrubbing it in at 0.9 would leave two
   real links at opacity 0 for most of the section, and the `onFocus` handoff that fixes that for
   where-we-work only works on something focusable. A scrimmed plate is cheaper than that hazard.
-- **`.scream-stage` and `.scream-numeral`** are sized here: the title against "PROFESSIONAL CREW"
-  (~7.1em of Anton) and the numeral against both axes — `clamp(_, min(Xvw, Ysvh), _)`, the pattern
-  the deleted `.wordmark` used — since it is cropped
-  horizontally and must not outgrow a short landscape viewport. The numeral is `aria-hidden` graphic
-  material at 15%; the readable number is the 11px mono marker.
+- **`.scream-stage`** is sized here, against "PROFESSIONAL CREW" (~7.1em of Anton). It is the only
+  type class the stage labels use.
+- **The stages carry no number, in any form.** Three were tried and all three are gone: a mono `01`
+  eyebrow (the one piece of small furniture in a composition whose whole argument is scale), then the
+  24rem cropped numeral behind the title, which was still the same fact told twice more — the deck
+  already opens with "in 3 simple steps". `.scream-numeral` was deleted with it. **The `<ol>` is now
+  the only thing conveying sequence**, so it is load-bearing markup rather than a container: a screen
+  reader announces "list, 3 items, 1 …" and the design gets to drop the count. Don't swap it for divs.
+  The type choreography lost its second object with the numeral, so a handover is now one title
+  moving vertically instead of two objects crossing.
 - **What was tried and cut, twice.** A procedural SVG schematic assembling on scroll — it was an
   infographic, the animation *was* the design, and with motion off there was nothing left. Before
   that, the same schematic laid out as three modules across a wide strip: nothing in it translated
