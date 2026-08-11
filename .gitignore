@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw stock downloads (up to 4K, 226 MB). Only the transcoded loop.mp4 + poster.jpg in
+# public/ ship — regenerate with scripts/optimize-service-clips.ps1
+/stock-source/

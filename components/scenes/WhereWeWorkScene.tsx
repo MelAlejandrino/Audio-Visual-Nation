@@ -138,13 +138,41 @@ export function WhereWeWorkScene() {
 
 function Strip({ scrub }: { scrub: boolean }) {
   const progress = useSceneProgress();
+  const pin = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const travel = useTravel(view, strip);
   const x = useTransform(progress, [0, 1], [0, -travel]);
 
+  /**
+   * KEYBOARD REACH. In scrub mode the viewport is `overflow: clip`, which is not
+   * a scroll container — so when a Tab lands on the case-study link inside frame
+   * 07, the browser has nothing to scroll and focus sits on an element that is
+   * physically off-screen. The page scroll is what moves this strip, so that is
+   * what has to move: convert the frame's position within the strip into the
+   * scroll offset that brings it into view.
+   *
+   * ponytail: the track is the pin's parentElement rather than a ref threaded
+   * down from SceneTrack. One DOM hop, and it breaks loudly (no scroll) rather
+   * than silently if that ever stops being true.
+   */
+  const reveal = (frame: HTMLElement) => {
+    const track = pin.current?.parentElement;
+    if (!scrub || !track || !travel) return;
+
+    /* Centre the frame in the viewport, then convert that strip offset to a
+       fraction of the travel and read it back as a fraction of the track. */
+    const wanted = frame.offsetLeft + frame.offsetWidth / 2 - window.innerWidth / 2;
+    const p = Math.min(1, Math.max(0, wanted / travel));
+    window.scrollTo({
+      top: track.offsetTop + p * (track.offsetHeight - window.innerHeight),
+      behavior: "instant",
+    });
+  };
+
   return (
     <div
+      ref={pin}
       className={
         scrub
           ? "sticky top-0 flex h-[100svh] flex-col justify-center overflow-clip"
@@ -164,7 +192,7 @@ function Strip({ scrub }: { scrub: boolean }) {
           style={scrub ? { x } : undefined}
         >
           {industries.map((row) => (
-            <Frame key={row.n} row={row} scrub={scrub} />
+            <Frame key={row.n} row={row} scrub={scrub} onReveal={reveal} />
           ))}
         </motion.div>
       </div>
@@ -180,8 +208,17 @@ function Strip({ scrub }: { scrub: boolean }) {
 
 const FRAME = "relative h-[54svh] w-[76vw] shrink-0 snap-center overflow-clip lg:h-[64svh]";
 
-function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolean }) {
+function Frame({
+  row,
+  scrub,
+  onReveal,
+}: {
+  row: (typeof industries)[number];
+  scrub: boolean;
+  onReveal: (frame: HTMLElement) => void;
+}) {
   const progress = useSceneProgress();
+  const self = useRef<HTMLElement>(null);
   /**
    * The photograph lags its frame. The strip travels left across the pin, so the
    * image inside travels right — the same trick as Services' vertical drift,
@@ -199,7 +236,7 @@ function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolea
        flat Signal Blue card is what makes this read as the end of the roll.
        White on --signal-deep is 8.7:1; --signal-soft on it is 6.6:1. */
     return (
-      <article className={`${FRAME} bg-signal-deep lg:w-[26vw]`}>
+      <article ref={self} className={`${FRAME} bg-signal-deep lg:w-[26vw]`}>
         <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-7">
           <p className="display-index mt-3 text-[clamp(2.25rem,4.4vw,4rem)] leading-[0.9] text-on-inverse">
             {row.lines?.map((line) => (
@@ -216,7 +253,7 @@ function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolea
   const Caption = row.href ? "a" : "div";
 
   return (
-    <article className={`group ${FRAME} bg-ground-2 lg:w-[34vw]`}>
+    <article ref={self} className={`group ${FRAME} bg-ground-2 lg:w-[34vw]`}>
       <motion.div
         className="absolute inset-y-0 -inset-x-[12%]"
         style={scrub ? { x: ix } : undefined}
@@ -246,6 +283,7 @@ function Frame({ row, scrub }: { row: (typeof industries)[number]; scrub: boolea
           its accessible name. */}
       <Caption
         href={row.href}
+        onFocus={row.href ? () => self.current && onReveal(self.current) : undefined}
         className="absolute inset-0 flex flex-col justify-end p-6 lg:p-7"
       >
         <span className="display-index block text-ink">{row.title}</span>

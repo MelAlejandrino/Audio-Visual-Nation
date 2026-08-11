@@ -17,7 +17,7 @@ No test setup exists yet.
 ## What this repo is
 
 A Next.js 16 / React 19 / Tailwind v4 landing page for Audio Visual Nation: a dark, immersive,
-concert-styled site in four beats — **Hero → Services → Where we work → Footer**.
+concert-styled site in five beats — **Hero → Services → Where we work → Get started → Footer**.
 
 **`DIRECTION.md` is the source of truth.** Read it before changing anything visual.
 
@@ -36,7 +36,8 @@ app/globals.css           tokens, both display faces, spectacle paint, interacti
 components/Loader.tsx     the every-visit curtain + useLoaded()
 components/motion.tsx     scroll-linked transforms — SceneTrack, ScenePin, Lines, Reveal, Plate…
 components/spectacle.tsx  the lighting layer — Bloom, Haze, Vignette, Marquee
-components/scenes/        HeroScene, ServicesScene, WhereWeWorkScene
+components/scenes/        HeroScene, ServicesScene, WhereWeWorkScene (pinned film strip),
+                          GetStartedScene (pinned image teardown)
 lib/content.ts            every claim, service name, contact detail and image
 ```
 
@@ -46,15 +47,30 @@ failure here, not reuse.
 ## Constraints that are easy to violate
 
 - **One motion system: Framer Motion (`motion` v13) + Lenis.** Not CSS scroll-driven animations,
-  not GSAP, no raw scroll listeners. `WhereWeWorkScene` is the only scene with motion JS of its own
-  (pointer tracking for the preview frame).
-- **The page has no pinned scenes.** `SceneTrack` / `ScenePin` / `SceneLayer` / `Bloom` are still
-  correct and still exported — the rules below are what the next pinned scene will need. `Bloom`
-  reads scene progress, so outside a `SceneTrack` it renders at its floor; don't reach for it in a
-  flowing scene.
+  not GSAP, no raw scroll listeners. `WhereWeWorkScene` and `GetStartedScene` are the only scenes
+  with motion JS of their own (measuring the strip; the desktop/reduced-motion switches).
+- **`Plate` does not work inside a pin.** Its parallax is `useScroll` with viewport offsets, which
+  freezes when the element is sticky and never crosses anything. Inside a pinned scene use a plain
+  `next/image` scrubbed against scene progress — see `GetStartedScene`. `Plate` is correct everywhere
+  in normal flow.
+- **Velocity may drive images, never type.** `useScrollVelocity` and `Plate`'s `shear` exist for
+  this. The marquee speed boost and the wordmark RGB split were both cut because velocity on type
+  reads as jitter; that is the rule, and it is about type.
+- **A scrim that dims a photograph and a scrim that protects type are two scrims.** If one element
+  does both, the type loses its measured ground the moment the image brightens. `GetStartedScene`
+  has both and `DIRECTION.md` records why.
+- **`ScenePin` / `SceneLayer` / `Bloom` are unused by the page.** Where-we-work pins with its own
+  sticky div rather than `ScenePin` because only the strip pins, not the masthead. They stay exported
+  and correct; the rules below are what the next `SceneLayer` scene will need. `Bloom` reads scene
+  progress, so outside a `SceneTrack` it renders at its floor.
 - **A pin must earn its scroll.** Everything inside a pinned scene should be a `SceneLayer` scrubbed
   against scene progress. Fill a pin with in-view reveals only and it all arrives on the first
   screen, leaving the rest of the track as dead travel.
+- **Never scene-scrub a heading a nav anchor can reach, and never put one inside a pin.** The
+  where-we-work masthead sits above its track for exactly this reason.
+- **Don't clip a horizontal scroller without the transform that moves it** — and if you clip it,
+  off-screen links need an `onFocus` that scrolls the page, because `overflow: clip` gives the
+  browser nothing to scroll.
 - **Inside a pin, layers displace — they don't reveal.** Ranges start at a visible offset.
 - **Never scene-scrub a heading reachable by a nav anchor.** `Lines scene` is fully hidden at
   progress 0, which is where the anchor lands. Use the in-view variant.

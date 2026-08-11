@@ -319,7 +319,11 @@ function WordLine({
   return (
     <motion.span className="line-mask" style={reduce ? undefined : { x }}>
       <motion.span
-        className="block"
+        className="wordmark-wave block"
+        /* Negative delay: the line starts part-way through the sweep instead of
+           waiting for it, so the wave is already crossing the mark on the first
+           frame and the three lines are offset from each other. */
+        style={{ "--wave-delay": `${index * -1.7}s` } as React.CSSProperties}
         initial={reduce ? false : { y: "110%" }}
         animate={reduce ? undefined : loaded ? { y: "0%" } : { y: "110%" }}
         /* Load-in: the three lines slam down in sequence, timed to land just

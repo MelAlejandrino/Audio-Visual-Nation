@@ -11,7 +11,17 @@
 
 const MEDIA = "https://audiovisualnation.com/wp-content/uploads";
 
-export type Media = { src: string; alt: string };
+export type Media = {
+  src: string;
+  alt: string;
+  /**
+   * Still frame for a video `src`, and the reason a video plate can ship with
+   * `preload="none"`: the panel is fully composed before a byte of the clip is
+   * requested, and under reduced motion no clip is requested at all. Must be
+   * frame 1 of the same file or playback starts with a visible jump.
+   */
+  poster?: string;
+};
 
 export const img = {
   console: {
@@ -67,32 +77,47 @@ export const hero = {
 
 /**
  * Service categories as published by AVN. The names and detail lines are the
- * claims and are fixed; the photography pairing is art direction.
+ * claims and are fixed; the media pairing is art direction.
  *
- * IMAGE SPREAD. There are six photographs and nine services, so repetition is
- * unavoidable — but it is capped at twice each and never adjacent, because as
- * full-bleed panels two identical screens a few scrolls apart read as a bug.
- * `focus` shifts object-position so a reused photograph is cropped differently
- * the second time and does not announce itself as the same frame.
+ * ONE CLIP PER SERVICE. These panels now carry stock footage from
+ * `public/stock-media/services/<SERVICE>/`, so the six-photographs-nine-services
+ * repetition problem is gone and with it the per-row `focus` crops that existed
+ * to disguise it. The clips are silent, decorative and centre-cropped; the
+ * accessible content of each panel is its heading, so `alt` is empty by design
+ * and `Plate` renders them `aria-hidden`.
  *
- * If better photography ever arrives, give every row its own image and the
- * `focus` values can go with it.
+ * These are stock, not AVN's own footage — they illustrate the discipline, they
+ * do not depict AVN crews. Nothing here asserts otherwise, and no caption should.
+ *
+ * WHAT IS ON DISK. Each folder holds `loop.mp4` (1080p, ≤10s, silent) and
+ * `poster.jpg` (its first frame). Both are generated from the original stock
+ * download by `scripts/optimize-service-clips.ps1` — the sources run up to 4K and
+ * 226 MB together, which is why they live outside `public/` and are gitignored.
+ * Re-run that script if a clip is ever replaced; never point this file at a raw
+ * download.
+ *
+ * STAGE is the one panel that is natively 720p — its source is, so the loop is
+ * too, and no encode setting will recover detail that was never shot. If it reads
+ * soft next to the others, the fix is a different clip, not a different CRF.
  */
+const clip = (service: string): Media => ({
+  src: `/stock-media/services/${service}/loop.mp4`,
+  poster: `/stock-media/services/${service}/poster.jpg`,
+  alt: "",
+});
+
 export const services = {
   lines: ["Every technical", "role a show", "needs."],
   rows: [
-    { n: "01", title: "Audio", detail: "Engineering · Technician · Stagehand", image: img.console, focus: "50% 45%" },
-    { n: "02", title: "Video", detail: "Production · Engineering · Playback", image: img.controlRoom, focus: "60% 40%" },
-    { n: "03", title: "Lighting", detail: "Design · Engineering · Master Electrician", image: img.lighting, focus: "50% 35%" },
-    /* focus sits high in this frame on purpose: its lower half is an
-       out-of-focus audience foreground, and cropping there gave LED an almost
-       entirely black panel. */
-    { n: "04", title: "LED", detail: "Wall technology · Programming", image: img.cameraEvent, focus: "55% 22%" },
-    { n: "05", title: "Camera", detail: "Operation · Stationary and handheld", image: img.camera, focus: "45% 40%" },
-    { n: "06", title: "Stage", detail: "Setup · Set strike · Scenic carpentry", image: img.crew, focus: "50% 55%" },
-    { n: "07", title: "Projection", detail: "Projection · PowerPoint · Digital media", image: img.lighting, focus: "25% 60%" },
-    { n: "08", title: "Technical", detail: "Direction · Project management · Labor coordination", image: img.console, focus: "30% 60%" },
-    { n: "09", title: "Network", detail: "Computer network · Live stream · Vmix", image: img.controlRoom, focus: "25% 65%" },
+    { n: "01", title: "Audio", detail: "Engineering · Technician · Stagehand", image: clip("AUDIO") },
+    { n: "02", title: "Video", detail: "Production · Engineering · Playback", image: clip("VIDEO") },
+    { n: "03", title: "Lighting", detail: "Design · Engineering · Master Electrician", image: clip("LIGHTING") },
+    { n: "04", title: "LED", detail: "Wall technology · Programming", image: clip("LED") },
+    { n: "05", title: "Camera", detail: "Operation · Stationary and handheld", image: clip("CAMERA") },
+    { n: "06", title: "Stage", detail: "Setup · Set strike · Scenic carpentry", image: clip("STAGE") },
+    { n: "07", title: "Projection", detail: "Projection · PowerPoint · Digital media", image: clip("PROJECTION") },
+    { n: "08", title: "Technical", detail: "Direction · Project management · Labor coordination", image: clip("TECHNICAL") },
+    { n: "09", title: "Network", detail: "Computer network · Live stream · Vmix", image: clip("NETWORK") },
   ],
 };
 
@@ -132,7 +157,8 @@ export const whereWeWork = {
  * which is the honest available frame. Per-industry photography is a single-line
  * swap each when it arrives.
  */
-const CASE_STUDIES = "https://audiovisualnation.com/case-studies";
+const SITE = "https://audiovisualnation.com";
+const CASE_STUDIES = `${SITE}/case-studies`;
 
 export const industries = [
   { n: "01", title: "Trade shows", image: img.crew, focus: "50% 45%" },
@@ -175,6 +201,95 @@ export const industries = [
   focus?: string;
   close?: boolean;
 }[];
+
+/**
+ * The three-step process, told as a photographic editorial spread.
+ *
+ * PROVENANCE GAP — same status as CASE_STUDIES above. The three step names, the
+ * lead sentence and the two destination URLs came from the brief, not from
+ * docs/inventory.md (which was fetched from the homepage and /about-us/ only).
+ * They need folding into the inventory on the next pass. Nothing here is a
+ * statistic or a credential, which is why it ships ahead of that.
+ *
+ * `lines` and `label` carry authored line breaks, like services.lines and
+ * footer.lines. Both are measured against a type class: "GET STARTED TODAY" is
+ * ~6.7em of Anton inside an 8-column track at .scream-h2's ceiling, and
+ * "PROFESSIONAL CREW" is ~7.1em inside 5 columns at .scream-step's. Rebreak
+ * either and re-measure — a wrap turns a two-line composition into a three-line
+ * accident.
+ *
+ * THE PHOTOGRAPHY, AND THE GAP IT IS WORKING AROUND. docs/inventory.md is
+ * explicit that AVN publishes no full-stage, LED-wall or crowd-spectacle frame,
+ * so the finale cannot have the "massive live event" photograph the direction
+ * asks for. The honest closest is a camera operator shooting a speaker with an
+ * audience in the foreground — a live event genuinely in progress, just not a
+ * wide one. The scene compensates with staging rather than with a better
+ * photograph: it crops that frame very wide, holds it under a heavy scrim for
+ * most of the section and lifts the scrim at the end, so the impact comes from
+ * the reveal instead of from the subject. **If AVN ever supplies the wide stage
+ * frame the inventory asks for, `layers.show` is a one-line swap and the scene
+ * gets its intended climax for free.**
+ *
+ * `Seamlessly-Executed-Events.webp` is in the media library and is on-message by
+ * name, but the inventory records no published alt text for it and nobody has
+ * confirmed what it depicts. Authoring a description for an image no one has
+ * looked at is the exact thing that file exists to prevent, so it stays out.
+ *
+ * REPETITION. Every one of the six photographs is already used two or three
+ * times across Services and Where we work, so a fourth appearance is
+ * unavoidable rather than careless. What is controlled is adjacency and crop:
+ * where-we-work's last photographic frame is `cameraEvent` at focus 35%/55%, so
+ * it is deliberately NOT step 01 here, and where it does return in step 03 it is
+ * cropped to 21:9 at a different focus.
+ */
+export const getStarted = {
+  lines: ["Get started today", "with Audio Visual", "Nation"],
+  deck: "In 3 simple steps, you can secure reliable and quality AV staffing services for your client's next event.",
+  /**
+   * TWO LINES EACH, AND THE BREAK IS THE DESIGN. Every label is [connective] /
+   * [two-word payload], so the second line always lands on the noun that
+   * matters — EVENT NEEDS, PROFESSIONAL CREW, SUCCESSFUL EVENT — and the three
+   * of them rhyme down the section. The break carries the hierarchy on its own;
+   * an earlier attempt to dim the connective line to 65% white just looked like
+   * type that had failed to finish fading in.
+   *
+   * "Tell us about your" carries `your` up from the payload line deliberately:
+   * the first cut broke these after "about", "a" and "a", which orphans a
+   * function word at 120px of Anton — a two-letter line reads as a mistake at
+   * that size.
+   */
+  steps: [
+    { n: "01", label: ["Tell us about your", "event needs"] },
+    { n: "02", label: ["Book a", "professional crew"] },
+    { n: "03", label: ["Execute a", "successful event"] },
+  ],
+  /**
+   * The photographic layers, named by the job they do in the composition rather
+   * than by step number — because two of them are on screen at once for most of
+   * the section, which is the whole point of it.
+   *
+   * `aperture` is the frame you start inside: the desk where an event gets
+   * specified. It is torn into slabs and cleared off the stage.
+   * `crew` is revealed *through* that tear — the one AVN photograph with faces
+   * in it, which is why it carries the step about people.
+   * `show` is underneath everything from the first frame, dark, and becomes the
+   * whole screen at the end. It is the room the section is lit in and the payoff
+   * in the same layer.
+   * `detail` is the fast foreground accent, a specialist at work. Desktop only.
+   */
+  layers: {
+    aperture: { image: img.controlRoom, focus: "50% 45%" },
+    crew: { image: img.crew, focus: "50% 45%" },
+    /* Focus sits high: this frame's lower half is an out-of-focus audience
+       foreground (see the LED note in `services`), and it is cropped very wide
+       here, so a centred crop would be a band of blur. */
+    show: { image: img.cameraEvent, focus: "55% 32%" },
+    detail: { image: img.lighting, focus: "50% 40%" },
+  },
+  close: "Ready to make it happen?",
+  primary: { label: "Request crew", href: `${SITE}/request-a-quote/` },
+  secondary: { label: "Contact us", href: `${SITE}/contact-us/` },
+};
 
 export const offices = [
   { city: "Main office", phone: "(833) 286-2739", tel: "+18332862739", email: "info@audiovisualnation.com" },

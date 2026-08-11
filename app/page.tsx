@@ -1,11 +1,12 @@
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
+import { GetStartedScene } from "@/components/scenes/GetStartedScene";
 import { HeroScene } from "@/components/scenes/HeroScene";
 import { ServicesScene } from "@/components/scenes/ServicesScene";
 import { WhereWeWorkScene } from "@/components/scenes/WhereWeWorkScene";
 
 /**
- * Four beats: Hero → Services → Where we work → Footer.
+ * Five beats: Hero → Services → Where we work → Get started → Footer.
  *
  * RHYTHM. Every scene grounds within six points of the same near-black, so the
  * page cannot alternate surfaces the way a paper-and-ink layout would. Light and
@@ -14,7 +15,15 @@ import { WhereWeWorkScene } from "@/components/scenes/WhereWeWorkScene";
  *   01 Hero           concert loop, ribbons       ANTON     loud
  *   02 Services       hover only, no ambient      ANTON     tight
  *   03 Where we work  bloom on the figure         serif     cinematic
- *   04 Footer         blue CTA block              serif     the close
+ *   04 Get started    editorial photo spread      ANTON     art-directed
+ *   05 Footer         blue CTA block              serif     the close
+ *
+ * Get started is photographic like Services, and stays distinct from it by
+ * composition rather than by medium: Services is nine identical full-bleed bands
+ * in a rhythm, Get started is three deliberately unequal frames — portrait,
+ * landscape, full-bleed — with the type in a different place each time. It is
+ * also the only beat that scrolls perfectly normally: no pin, no track, no
+ * sideways travel.
  *
  * Services deliberately carries no ambient light at all. It is nine rows of
  * Anton at 4.75rem — already the loudest static block here — and lighting it as
@@ -41,6 +50,7 @@ export default function Page() {
         <HeroScene />
         <ServicesScene />
         <WhereWeWorkScene />
+        <GetStartedScene />
       </main>
 
       <Footer />

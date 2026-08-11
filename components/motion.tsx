@@ -546,17 +546,50 @@ export function Plate({
           }
         >
           <motion.div className="absolute inset-0" style={settling ? { scale } : undefined}>
-            <Image
-              src={media.src}
-              alt={media.alt}
-              fill
-              sizes={sizes}
-              priority={priority}
-              style={focus ? { objectPosition: focus } : undefined}
-              className={`${grade === "hot" ? "graded-hot" : "graded"} object-cover ${
-                hoverZoom ? "plate-zoom" : ""
-              }`}
-            />
+            {/* ponytail: extension by file suffix, not a `kind` field — every
+                caller already passes a Media and a video plate is still a
+                plate: same crop, same drift, same grade, same scrims. A silent
+                video carries no information the panel's heading doesn't, so it
+                is decorative and takes `aria-hidden` rather than alt text.
+
+                THE POSTER IS THE LOADING STRATEGY. With `media.poster` set the
+                plate is fully composed from a still an order of magnitude smaller
+                than the clip, and `preload="none"` means the clip itself is not
+                fetched until the browser decides to autoplay it — which it only
+                does on screen. That is what keeps nine 1080p panels off the
+                initial load. Under reduced motion
+                `autoPlay` is off, so the still is all that ever loads: the
+                settled state is visible and costs nothing. Without a poster we
+                fall back to `preload="metadata"` so a first frame still appears
+                rather than an empty ground. */}
+            {media.src.endsWith(".mp4") ? (
+              <video
+                src={media.src}
+                poster={media.poster}
+                autoPlay={!reduce}
+                muted
+                loop
+                playsInline
+                preload={media.poster ? "none" : "metadata"}
+                aria-hidden
+                style={focus ? { objectPosition: focus } : undefined}
+                className={`absolute inset-0 h-full w-full ${
+                  grade === "hot" ? "graded-hot" : "graded"
+                } object-cover ${hoverZoom ? "plate-zoom" : ""}`}
+              />
+            ) : (
+              <Image
+                src={media.src}
+                alt={media.alt}
+                fill
+                sizes={sizes}
+                priority={priority}
+                style={focus ? { objectPosition: focus } : undefined}
+                className={`${grade === "hot" ? "graded-hot" : "graded"} object-cover ${
+                  hoverZoom ? "plate-zoom" : ""
+                }`}
+              />
+            )}
           </motion.div>
         </motion.div>
         {children}

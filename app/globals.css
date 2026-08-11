@@ -101,6 +101,57 @@
     text-transform: uppercase;
   }
 
+  /**
+   * A slow wave of colour through the wordmark. Ink for most of the sweep with
+   * three stops of signal in the middle, so the mark still reads white and only
+   * catches the blue of the room as the band passes — the same par-can colour
+   * the bloom and haze already put on the stage.
+   *
+   * PER LINE, NOT ON THE H1. The lines carry transforms, and a transformed
+   * descendant is painted in its own layer: a background clipped to text on the
+   * h1 does not follow it. Each line paints its own copy of the gradient and a
+   * negative --wave-delay staggers them, which is what makes it read as a wave
+   * moving through the block rather than three lines flashing together.
+   *
+   * The darkest stop is --signal-hot: 7.6:1 on --ground. --signal is 5.2:1 —
+   * legal at this size, but the band crosses every glyph in the mark, so it
+   * stays on hot.
+   *
+   * 300% background over 14s is ~3 mark-widths of travel — slow enough that a
+   * still screenshot looks like a static gradient, which is the point.
+   */
+  .wordmark-wave {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-ink) 0%,
+      var(--color-ink) 30%,
+      var(--color-signal-soft) 43%,
+      var(--color-signal-hot) 50%,
+      var(--color-signal-soft) 57%,
+      var(--color-ink) 70%,
+      var(--color-ink) 100%
+    );
+    background-size: 300% 100%;
+    /* Matches the keyframe start, so a delayed line has nothing to jump from. */
+    background-position: 150% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: wordmark-wave 14s linear infinite;
+    animation-delay: var(--wave-delay, 0s);
+  }
+
+  /* 150% → 0% with a 300% image is exactly one tile of travel, so the loop is
+     seamless against the default background-repeat. */
+  @keyframes wordmark-wave {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: 0% 0;
+    }
+  }
+
   /* The svh term is what keeps a three-line block on the fold with its
      metadata strip. 19svh cleared the type but pushed the strip off screen. */
   .scream {
@@ -135,6 +186,45 @@
     line-height: 0.86;
     letter-spacing: -0.02em;
     text-transform: uppercase;
+  }
+
+  /**
+   * Get-started stage titles. The largest Anton on the page after the hero
+   * wordmark, because these sit over full-bleed photography inside a pinned
+   * viewport with nothing else competing — a stage title at .scream-h2 in that
+   * frame reads as a caption, not as the subject.
+   *
+   * The size is set by ONE string: "PROFESSIONAL CREW" — 17 characters, ~7.1em
+   * of Anton, so 7.5rem gives ~857px against the 1232px content width. **Measure
+   * that string before raising the clamp**, and note the titles carry authored
+   * line breaks, so a wrap turns a two-line composition into a three-line
+   * accident.
+   */
+  .scream-stage {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 8.5vw, 7.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  /**
+   * The stage numeral. A graphic object, not a heading — huge, cropped by the
+   * pin edge, sitting behind the title at low opacity. Always aria-hidden: the
+   * readable number is the 11px mono marker above the title.
+   *
+   * Sized against both axes like .wordmark, because it is cropped horizontally
+   * and must still not outgrow a short landscape viewport vertically.
+   */
+  .scream-numeral {
+    font-family: var(--font-condensed);
+    font-weight: 400;
+    font-size: clamp(8rem, min(26vw, 46svh), 24rem);
+    line-height: 0.7;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
   }
 
   .scream-row {
@@ -488,6 +578,12 @@
 
     .press:active {
       transform: none;
+    }
+
+    /* The gradient stays — held mid-sweep it is just a coloured wordmark. */
+    .wordmark-wave {
+      animation: none;
+      background-position: 60% 0;
     }
   }
 }

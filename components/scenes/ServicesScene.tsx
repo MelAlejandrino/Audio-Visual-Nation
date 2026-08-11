@@ -10,6 +10,17 @@ import { services } from "@/lib/content";
 /**
  * 02 — Services. Nine full-bleed cinematic panels, one per discipline.
  *
+ * THE BACKGROUND IS NOW FOOTAGE, one silent looping clip per service from
+ * `public/stock-media/services/`. `Plate` branches on the `.mp4` suffix and the
+ * panel is otherwise unchanged: same crop, same drift, same `hot` grade, same
+ * two scrims. Two consequences worth knowing:
+ *   - The scrim contrast numbers below were measured against the old
+ *     photographs. A clip changes luminance over its own loop, so the worst
+ *     frame — not the poster frame — is what the type has to survive. Re-sample
+ *     before trusting the 9.8:1 figure.
+ *   - `focus` is gone. It existed to disguise six photographs across nine
+ *     panels; every service has its own clip now, centre-cropped.
+ *
  * THE INTERACTION, AND WHAT IT IS NOT. The panels do not stack, pin, overlap or
  * cover one another. Each is a tall full-width plate that scrolls normally with
  * the page — and the entire effect lives in one place: the photograph inside
@@ -99,7 +110,6 @@ export function ServicesScene() {
                   overhang={22}
                   dy="13%"
                   grade="hot"
-                  focus={row.focus}
                   sizes="100vw"
                   className="h-full w-full"
                 />
