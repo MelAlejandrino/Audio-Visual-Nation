@@ -360,6 +360,50 @@ export const getStarted = {
   secondary: { label: "Contact us", href: `${SITE}/contact-us/` },
 };
 
+/**
+ * The client-logo marquee. Twenty marks AVN's own site displays in its
+ * WordPress logo carousel.
+ *
+ * PROVENANCE GAP — same status as CASE_STUDIES and getStarted's steps above.
+ * The roster came from the brief, not from docs/inventory.md (homepage +
+ * /about-us/ only). Fold in on the next inventory pass.
+ *
+ * HOTLINKED, LIKE EVERYTHING ELSE IN THIS FILE — see MEDIA above and
+ * next.config.ts's remotePattern. Every file here is a flattened 160×120 RGB
+ * export with a white background baked into the pixels, not a transparent
+ * mark; an earlier pass tried to key that white out programmatically and it
+ * quietly faded legitimate light-grey wordmarks (Gravity, PSAV, Catalyst)
+ * along with it. Left alone deliberately — see `ClientsScene` for how the
+ * marquee presents the white rather than removing it.
+ */
+export const clients = {
+  eyebrow: "The call sheet",
+  lines: ["Crews they call", "when it's live"],
+  deck: "Production companies, sports franchises and cruise lines that book Audio Visual Nation crews for their events.",
+  logos: [
+    { name: "Audio Visual Projection Services", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-avps.png`, alt: "Audio Visual Projection Services logo" } },
+    { name: "Miami Dolphins", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-miami-dolphins.png`, alt: "Miami Dolphins logo" } },
+    { name: "VER", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-ver.png`, alt: "VER logo" } },
+    { name: "Miami Heat", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-miami-heat.png`, alt: "Miami Heat logo" } },
+    { name: "Shepard AV", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-shepard-av.png`, alt: "Shepard AV logo" } },
+    { name: "Carnival Cruise Line", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-carnival.png`, alt: "Carnival Cruise Line logo" } },
+    { name: "Lumens AV", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-lumens-av.png`, alt: "Lumens AV logo" } },
+    { name: "Norwegian Cruise Line", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-norwegian.png`, alt: "Norwegian Cruise Line logo" } },
+    { name: "Foo Dog Productions", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-foo-dog-productions.png`, alt: "Foo Dog Productions logo" } },
+    { name: "Streamline Productions", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-streamline-productions.png`, alt: "Streamline Productions logo" } },
+    { name: "DCE Productions", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-dce.png`, alt: "DCE Productions logo" } },
+    { name: "Presentation Services Audio Visual", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-psav.png`, alt: "Presentation Services Audio Visual logo" } },
+    { name: "Big Picture Productions", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-big-picture-productions.png`, alt: "Big Picture Productions logo" } },
+    { name: "Catalyst Exhibits", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-catalyst-exhibits.png`, alt: "Catalyst Exhibits logo" } },
+    { name: "NMR Services", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-nmr.png`, alt: "NMR Services logo" } },
+    { name: "Signature Production Group", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-signature-production-group.png`, alt: "Signature Production Group logo" } },
+    { name: "SmartSource", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-smartsource.png`, alt: "SmartSource logo" } },
+    { name: "Gravity Productions", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-gravity-productions.png`, alt: "Gravity Productions logo" } },
+    { name: "ProVision", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-provision.png`, alt: "ProVision logo" } },
+    { name: "Encore Event Technologies", image: { src: `${MEDIA}/audio-visual-nation-clients-logo-encore-event-technologies.png`, alt: "Encore Event Technologies logo" } },
+  ],
+} satisfies { eyebrow: string; lines: string[]; deck: string; logos: { name: string; image: Media }[] };
+
 export const offices = [
   { city: "Main office", phone: "(833) 286-2739", tel: "+18332862739", email: "info@audiovisualnation.com" },
   { city: "Orlando, FL", phone: "1-833-AVN-CREW", tel: "+18332862739", email: "orlando@audiovisualnation.com" },

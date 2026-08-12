@@ -72,39 +72,6 @@ export function HeroScene() {
     );
   }, [loaded, reduce]);
 
-  /**
-   * PAUSE WHEN THE STAGE LEAVES. A 48s spot with sound design does not get to
-   * keep playing — or keep decoding — while the visitor is three beats down the
-   * page reading about lighting. It is also the honest reading of the sound
-   * toggle: `Sound on` should mean sound you can account for, not audio coming
-   * from a screen you scrolled away from.
-   *
-   * The video element IS the observed box — it is `h-full w-full` inside a
-   * `inset-0` wrapper, so its rect is the section's rect and a second ref would
-   * measure the same thing. 0.25, so the pause lands as the hero clears rather
-   * than on the last visible pixel.
-   *
-   * `muted` is untouched here. pause/play does not change it, so whatever the
-   * visitor chose survives the round trip. The `catch` covers a resume the
-   * autoplay policy refuses: the tap that lifted the curtain leaves a sticky
-   * activation record so this is normally allowed, and the worst case is a
-   * paused hero the sound toggle's own `play()` recovers.
-   */
-  useEffect(() => {
-    const v = vid.current;
-    if (!v || !loaded || reduce) return;
-
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) v.play().catch(() => {});
-        else v.pause();
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(v);
-    return () => io.disconnect();
-  }, [loaded, reduce]);
-
   function toggleSound() {
     const v = vid.current;
     if (!v) return;
@@ -125,9 +92,11 @@ export function HeroScene() {
             `bg-ground` behind it means the stage is still black if it never
             loads, and the poster covers the buffer gap before it plays.
 
-            No `autoPlay` attribute: playback is driven by the effects above so
-            it can start at the curtain lift, attempt sound in the same gesture,
-            and pause once the stage scrolls off. */}
+            No `autoPlay` attribute: playback is driven by the effect above so
+            it can start at the curtain lift and attempt sound in the same
+            gesture. It keeps playing regardless of scroll position — the
+            client wants the spot audible start to finish, not silenced the
+            moment the visitor scrolls past. */}
         <div aria-hidden className="absolute inset-0 -z-40 overflow-clip bg-ground">
           <video
             ref={vid}
