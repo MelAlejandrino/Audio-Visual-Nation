@@ -66,12 +66,17 @@ failure here, not reuse.
   real focusable button outside the `aria-hidden` spectacle layer (WCAG 1.4.2), and the clip cannot
   be treated as safe-to-fail. Every *other* clip here is silent, `aria-hidden` and decorative.
 - **Unmuted autoplay does not exist.** Browsers reject `play()` on an unmuted element without prior
-  media engagement. The loader's `Click to begin` gate is what supplies the gesture; the hero's muted
-  fallback covers the gate being bypassed — don't "fix" that path away, and set `muted` as a
-  property, not a JSX attribute.
-- **The loader's `avn:loaded` dispatch must stay synchronous inside the click handler.** The hero's
-  unmuted `play()` rides the user activation from that tap. Wrap the dispatch in a `setTimeout` or
-  an `await` and the sound stops working silently — no error, and nothing types it.
+  media engagement, and since the loader stopped being a tap gate there is no gesture to spend. The
+  hero starts **muted, every time**; the floating `SoundToggle` is the gesture. Don't reintroduce an
+  unmuted `play()` on load — it fails silently and can take the playback with it — and set `muted` as
+  a property, not a JSX attribute.
+- **The sound toggle floats and must stay reachable.** It is the only route to the audio and the only
+  way to stop it, so it is `fixed` and rendered **outside `SceneTrack`** — the hero section is
+  `overflow-clip`, which clips fixed descendants in Chrome. Don't move it back into the hero's floor
+  strip; a stop mechanism that scrolls away is not a mechanism.
+- **The loader is on a timer and has nothing to press.** No gate, no "seen it" flag, no focus grab.
+  Keep the `avn:loaded` dispatch synchronous anyway: it cues the hero's entrance *and* its playback,
+  both of which want to be running before the blackout finishes.
 - **Never ship a client video raw.** Masters go in gitignored `stock-source/`; `public/` gets the
   transcoded `+faststart` pair from `scripts/`. Pick CRF by measuring SSIM, not by eye.
 - **`ScenePin` / `SceneLayer` / `Bloom` are unused by the page.** Where-we-work pins with its own
@@ -112,17 +117,20 @@ failure here, not reuse.
 - **Before debugging parallax, reload the page.** After a hot reload while scrolled deep,
   scroll-linked components remount reading progress as 1 and sit frozen at the end of their range.
   It looks identical to broken parallax and isn't.
-- **The loader shows on every visit. Don't add a "seen it" flag.** It counts, arms, then waits for
-  a tap — three states, and the tap is the user gesture the hero's sound depends on. Don't remove
-  its two `setTimeout` failsafes: rAF and `onAnimationComplete` never fire in a hidden tab, so
-  without them a page opened in a background tab never even reaches its armed state.
+- **The loader shows on every visit. Don't add a "seen it" flag.** It counts, lands, blacks out —
+  three states on timers. Don't remove its two `setTimeout` failsafes: rAF and
+  `onAnimationComplete` never fire in a hidden tab, so without them a page opened in a background
+  tab never counts out and never unmounts. The ceiling one goes straight to `begin`.
+- **Keep the landing beat (`LAND_MS`).** At 100 the brackets pull in, the fill completes, the count
+  drops to HUD texture and the meters slam — that beat is what the tap gate used to occupy. Cutting
+  from `099` straight to black throws the choreography away in the last frame anyone watches.
 - **The curtain blacks out, it does not lift, and the timings are measured from the footage.** The
   banner holds pure black for its first 320ms; the whole exit fits inside that, so it is black
   fading over black. Don't restore the slide and don't widen the durations without re-measuring —
   `DIRECTION.md` has the table and the ffmpeg command.
-- **The gate's spot may only ever add light.** The `Click to begin` label is stroked, and the
-  pointer-driven mask reveals a filled copy on top. Legibility must never depend on where the
-  cursor is — that is what makes a follow-spot on a control safe rather than a stunt.
+- **The loader's fill may only ever add light.** The centred wordmark is stroked, and a filled copy
+  is clipped to the count on top of it. Legibility must never depend on the fill — that is what
+  keeps a stalled count readable, and it is the rule the retired follow-spot gate was built on.
 - **Contrast is checked, not eyeballed.** Light text on `--signal` fails (3.8:1). Bloom over blue
   lifts the ground and breaks white text. `DIRECTION.md` has both numbers.
 - **The spectacle layer is always `aria-hidden` + `pointer-events-none`**, and drives only

@@ -51,15 +51,25 @@ Geist Sans, which belonged to none of the three and is why the sans is now body 
 `components/Loader.tsx` runs on **every visit** — no sessionStorage, no "already
 seen" flag. That is deliberate; don't add one.
 
-**The curtain does not lift itself, and it no longer lifts at all.** It counts,
-it arms, then it waits to be tapped. Three states — *arming → standby →
-blackout*.
+**The curtain lifts itself, and it no longer lifts at all.** It counts, it lands,
+it blacks out. Three states — *arming → standby → blackout* — and nothing to
+press.
 
-**The gate is the desk in standby.** The banner commercial carries its own
+> **This was a gate, at the client's instruction it no longer is.** A
+> `Click to Begin` control sat in the middle and waited for a tap, because a tap
+> is a user gesture and a user gesture is the only thing that buys unmuted
+> `play()`. The client asked for autoplay and a floating toggle instead. The trade
+> that was made, stated in both directions: **the site no longer costs a tap to
+> see** — which was a real conversion cost — and **the hero's sound is no longer
+> deterministic**, because it now starts muted every time and waits for someone
+> to press the toggle. The way back is `LAND_MS`: replace the `setTimeout(begin)`
+> in `land()` with a control that calls `begin()` and the gesture returns.
+
+**The desk is in standby.** The banner commercial carries its own
 broadcast overlay — corner brackets, a lat/long readout, `CHANNELS 128 / 128`, a
 UTC clock, a channel meter up the right edge, `STATUS LIVE`, big outlined
-condensed type. The curtain wears the same instrument before the show, so
-tapping through is not a cut between two visual worlds: it is one readout going
+condensed type. The curtain wears the same instrument before the show, so the cut
+into the footage is not a cut between two visual worlds: it is one readout going
 live. Concretely, and all of it mirrored from the asset rather than invented:
 
 - The **corner brackets** frame the same rectangle the video frames. They are
@@ -68,38 +78,38 @@ live. Concretely, and all of it mirrored from the asset rather than invented:
   `CHANNELS 000 / 128` arming beneath it.
 - The **UTC clock runs for real**, starting from a placeholder so the server and
   the first client render agree.
-- `STATUS` reads **`Arming` → `Standby` → `Live`**, and flips to signal-hot on
-  the tap.
+- `STATUS` reads **`Soundcheck` → `Standby` → `Live`**, and flips to signal-hot
+  on the handover.
 - The **meter idles on its own timers** (prime-ish periods so the bars never
   lock into step) and **leans toward the pointer's height** — the desk
-  responding to the hand on it. On the tap every bar slams to full: master up.
+  responding to the hand on it. On the handover every bar slams to full: master up.
 
-**The label is outlined, and the fill is the light.** A sprung follow-spot
-tracks the pointer: a screen-blended bloom on the panel, and a radial mask that
-reveals a filled copy of `Click to begin` only where the light falls. **The stroke
-is what guarantees legibility** (15:1 on ground) — the spot only ever *adds*
-brightness, so the label is never dependent on where the cursor happens to be.
-It defaults to centre and breathes on its own timer, which is what makes it work
-on touch, where a pointer never arrives at all.
+**The wordmark is outlined, and the fill is the progress.** `AUDIO / VISUAL /
+NATION` sits in the middle in stroked Anton with a filled copy behind the same
+box, clipped left-to-right to the count — so the name inks itself in as the page
+loads and is solid at `100`. **The stroke is what guarantees legibility** (15:1 on
+ground); the fill only ever *adds*, so a stalled count reads as an outlined
+wordmark rather than a missing one. That rule outlived the button it was written
+for. The screen-blended `.gate-bloom` still tracks the pointer and still breathes
+on its own timer, which is what keeps the panel alive on touch.
 
-> `mask-image` resolves against the **element's** box, not the viewport, so the
-> pointer has to be rebased into the label's coordinates or the spot sits off to
-> the right of the cursor. The label's origin is measured on arming and on
-> resize — never per pointer move, which would force a layout read every frame —
-> and held in motion values so re-measuring costs no React render.
+> **What went with the gate:** the radial `mask-image` that lit `Click to Begin`
+> where the pointer fell, and the box-measuring it needed (`mask-image` resolves
+> against the *element's* box, so a viewport pointer had to be rebased into the
+> label's coordinates, measured on arm and on resize). One `clip-path` off a
+> number the loader already has replaces all of it, and behaves identically on
+> touch. `SoundRings` went too — an affordance around something you cannot press
+> is decoration.
 
-**That tap is load-bearing, not theatre.** It is the user gesture the sound
-depends on. Browsers reject unmuted `play()` without prior engagement with the
-origin, so an auto-lifting curtain made the hero's audio a coin-flip that mostly
-landed on muted. The gate makes it deterministic, and it satisfies WCAG 1.4.2 by
-construction rather than by fallback — nothing plays until the visitor asks.
+**The landing beat is `LAND_MS` (760ms)**, and it is what the tap used to occupy:
+at `100` the brackets pull in, the fill completes, the count drops to HUD texture
+at 16% and the meters slam. Then the blackout. Cutting straight from `099` to
+black throws away the choreography in the last frame anyone watches.
 
-**The synchronous dispatch is the mechanism.** `begin()` fires `avn:loaded`
-*synchronously* from the click handler; React flushes that discrete update before
-the task ends, so `HeroScene`'s effect calls `play()` while the activation from
-that very tap is still live. **Move that dispatch behind a timeout or an `await`
-and the sound silently stops working** — with no error, on a path no type
-checker can see.
+**The dispatch stays synchronous** — `begin()` fires `avn:loaded` in one
+statement, sets the attribute in the next. It no longer rides a user activation
+(there is none), but it is still what cues the hero's entrance *and* its
+playback, and both want to be running before the black has finished fading.
 
 ### The blackout — why nothing slides
 
@@ -113,11 +123,11 @@ once rather than one thing starting.
 0.7s. It already opens the way a show opens: out of darkness. So the curtain
 stops lifting and goes dark instead, inside that window:
 
-| ms from tap | What moves |
+| ms from handover | What moves |
 |---|---|
-| 0 | `play()` from frame 0 — the picture is black |
+| 0 | `play()` from frame 0, muted — the picture is black |
 | 0–120 | Blue panel dims out *behind* the black one |
-| 0–140 | Content extinguishes: label, brackets, meter slam to full and go |
+| 0–140 | Content extinguishes: wordmark, brackets, meter slam to full and go |
 | 140–320 | Black panel fades — **black over black, an invisible seam** |
 | 320 | Curtain unmounted; the picture starts to come up |
 
@@ -133,34 +143,32 @@ ffmpeg -i public/stock-media/banner/loop.mp4 -t 3 \
 ```
 
 - **The counter is not pure theatre.** It eases 0 → 100 over 1.5s for the look,
-  but arming is *additionally* gated on the window `load` event, so a slow
+  but landing is *additionally* gated on the window `load` event, so a slow
   connection genuinely waits. A 4s ceiling caps both.
 - **The bottom-to-top reveal is gone with the slide.** It was there because a
   rising curtain uncovers the floor first; there is no longer a curtain in
   motion to have a direction.
 - **Two failsafes, both load-bearing.** `requestAnimationFrame` does not run in a
   hidden tab, so a purely rAF-driven loader left in a background tab would never
-  reach its armed state — the visitor would come back to a curtain with no way
-  through. A `setTimeout` forces the arm, and a second one forces the unmount
-  after lifting (because `onAnimationComplete` never fires while hidden either).
-  Timers still fire when hidden; rAF does not. Do not remove either.
-- **It stops being a `progressbar` once armed.** Leaving `aria-valuenow` on it
-  announces a finished loading bar over the control you actually need to press.
-  Focus moves to the button the moment it exists.
-- **One handler, on the container.** The button carries no `onClick` — a pointer
-  click and a keyboard Enter/Space both bubble to the same place, which is also
-  what makes "tap anywhere" and "tab to a real button" the same code path.
+  count out at all. A `setTimeout` goes **straight to `begin`** (it skips the
+  landing beat on purpose — a curtain that stalls now traps the visitor behind an
+  opaque panel with nothing to press), and a second one forces the unmount after
+  lifting, because `onAnimationComplete` never fires while hidden either. Timers
+  still fire when hidden; rAF does not. Do not remove either.
+- **It is a `progressbar` the whole way through.** It used to drop the role on
+  arming, because an armed curtain was a control and `aria-valuenow` would have
+  announced a finished loading bar over the thing you needed to press. It reports
+  progress until it leaves now, takes no focus, and never enters the tab order.
+- **It never swallows the pointer.** `pointer-events-none` on the container; the
+  front panel alone takes them, and only while it is opaque, because the spot and
+  the meter lean need pointer moves.
+- **`begin()` is guarded by a ref, not by `lifting`** — the timers that call it
+  close over the first render's state.
 - **The handoff is an attribute plus an event**, read through
   `useLoaded()` / `useSyncExternalStore`. It fires when the curtain *starts*
   lifting, so the hero rises into the gap rather than popping in after.
-- Under `prefers-reduced-motion` it arms after 400ms and cross-fades out instead
-  of sliding. The gate still appears — it is a gesture, not motion.
-
-**The cost, stated plainly: nobody sees the site until they tap.** That is a real
-conversion cost, and the reason the armed state is one obvious control with a
-full-viewport hit area rather than a composition. If it is ever judged too
-expensive, the way back is one line — call `begin()` from the ceiling timer
-instead of `arm()`; the hero still handles a muted start.
+- Under `prefers-reduced-motion` it lands after 400ms, holds 200ms and cross-fades
+  out instead of sliding.
 
 The hero's floor furniture and its playback are gated on this. The video starts
 at the curtain lift, not before: a title animation that plays out behind an
@@ -222,18 +230,29 @@ the company name and the audio, so:
   YAVG 0.9) covers the buffer gap, so the stage is still black if it never loads.
 - Under `prefers-reduced-motion` it holds the poster: no playback, no audio.
 
-**Sound, and how the gate pays for it.** The brief was autoplay with sound; no
-browser permits it unprompted. The loader's `Click to begin` is what makes it work
-— see the load-in above — so `v.muted = false; v.play()` runs inside a live user
-activation and simply succeeds. The muted fallback stays anyway: it now covers
-the curtain being bypassed rather than the common case. Losing the sound is an
-acceptable failure; a hero that never plays is not. **`muted` is set as a
-property, not a JSX attribute** — React does not reliably reflect that one.
+**Sound: muted autoplay, and the toggle is the gesture.** The brief was autoplay
+*with* sound and no browser permits that unprompted. The loader's `Click to Begin`
+used to buy the activation to spend on it; with the gate gone there is none, so
+`v.muted = true; v.play()` — every time, no attempt at sound, no fallback path.
+An unmuted `play()` here would be rejected, silently, and on some browsers it
+takes the playback down with it. **`muted` is set as a property, not a JSX
+attribute** — React does not reliably reflect that one. Playback is still cued off
+`avn:loaded` rather than the `autoPlay` attribute, so the first frame lands as the
+blackout finishes.
 
-The toggle is a real `<button>` in the tab order, deliberately *outside* the
-`aria-hidden` spectacle layer. WCAG 1.4.2 requires a mechanism to stop audio
-that plays for more than three seconds, and this runs for 48. Its label names
-the action (`Sound on` / `Sound off`); `aria-pressed` carries the state.
+**The toggle floats, bottom-right, and it is meant to be seen.** It is a real
+`<button>` in the tab order, deliberately *outside* the `aria-hidden` spectacle
+layer, and it is the only route to the audio *and* the only way to stop it — WCAG
+1.4.2 wants a mechanism for anything over three seconds and this spot runs 48. It
+used to sit in the hero's floor strip, which fails on both counts: **a stop
+mechanism that scrolls off screen is not a mechanism**, and at `--ink-muted` on
+78% ground it vanished into the footage. So: `fixed`, full `--ink`, an `--ink/40`
+ring, 88% ground, `z-50` (under the grain at 60, above every scene). Its label
+reports state (`Sound on` / `Sound off`) and `aria-pressed` agrees with it.
+
+> It renders **outside `SceneTrack`**, not inside the hero `<section>`. That
+> section is `overflow-clip`, which in Chrome clips `position: fixed` descendants
+> — nested inside it, the control stops floating the moment the hero scrolls away.
 
 **The asset is transcoded, never shipped raw.** The client master is 92 MB at
 15.9 Mbps — unshippable behind a loader with a 4s ceiling.
@@ -566,8 +585,9 @@ on every ground.** `difference` inverts its backdrop instead, so the core is leg
 construction: black on a white photograph, white on the unlit stage. It fails only on an exact
 mid-grey, which no single blend mode survives, and which is what the glow is there to cover.
 
-The rule that survives intact is the one that mattered. The gate's spot may only add light **because
-the legibility of `Click to begin` depends on it**; nothing here does legibility work for any text.
+The rule that survives intact is the one that mattered. The loader's fill may only add light
+**because the legibility of the stroked wordmark depends on it** — it was the `Click to Begin` label
+before that, and the rule outlived the button; nothing here does legibility work for any text.
 
 - **The `↗` still only appears where there is somewhere to go.** Links and buttons get the glyph;
   headings, decks, `.display-index` captions and anything marked `data-cursor="wide"` open the ring
@@ -590,7 +610,7 @@ the legibility of `Click to begin` depends on it**; nothing here does legibility
   thing in your hand.
 - **z 55/56: above the nav, below `.grain`.** Both layers are gradients on near-black, which is the
   entire reason the grain layer exists — sitting under it buys banding control for free. Below the
-  loader at 100 too, so while the curtain is up the gate's own spot is the cursor and there is never
+  loader at 100 too, so while the curtain is up its own follow spot is the cursor and there is never
   a second one.
 - **Each blend goes on the translated element, its paint on a child.** Reversed, the blend is scoped
   to the transformed wrapper's own group rather than the page, and both layers go flat.

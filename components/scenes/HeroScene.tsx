@@ -37,10 +37,7 @@ export function HeroScene() {
   const loaded = useLoaded();
 
   const vid = useRef<HTMLVideoElement>(null);
-  /**
-   * Starts muted so the server markup and the first client paint agree; the
-   * effect below corrects it once we know what the browser will allow.
-   */
+  /** Autoplay is muted autoplay. Nothing here ever unmutes without a click. */
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
@@ -50,26 +47,22 @@ export function HeroScene() {
     if (!v || !loaded || reduce) return;
 
     /**
-     * THIS RUNS INSIDE THE TAP THAT LIFTED THE CURTAIN, which is the only reason
-     * it can ask for sound and get it. `Loader` dispatches `avn:loaded`
-     * synchronously from its click handler, React flushes that discrete update
-     * before the task ends, and so this `play()` lands while the user activation
-     * from that tap is still live. Browsers reject unmuted `play()` without it.
+     * MUTED, AND NOT NEGOTIABLE. This used to run inside the tap that lifted the
+     * curtain and asked for sound in the same gesture; the curtain is on a timer
+     * now, so there is no user activation to spend and an unmuted `play()` here
+     * would be rejected — silently, on some browsers taking the playback with it.
+     * So it starts muted, every time, and `SoundToggle` is the gesture.
      *
-     * The muted fallback is kept deliberately. It is no longer the common path,
-     * but it still covers the curtain being bypassed — a ceiling timer, a future
-     * skip link, an autoplay policy stricter than today's. Losing the sound is
-     * an acceptable failure; a hero that never plays is not.
+     * Set as a property rather than a JSX attribute: React does not reliably
+     * reflect `muted` into the DOM on hydration.
+     *
+     * Cued off `avn:loaded` rather than the `autoPlay` attribute so the first
+     * frame lands as the blackout finishes — the loader's exit is measured
+     * against the banner's own 320ms of black. See DIRECTION.md.
      */
-    v.muted = false;
-    v.play().then(
-      () => setMuted(false),
-      () => {
-        v.muted = true;
-        setMuted(true);
-        v.play().catch(() => {});
-      },
-    );
+    v.muted = true;
+    setMuted(true);
+    v.play().catch(() => {});
   }, [loaded, reduce]);
 
   function toggleSound() {
@@ -82,7 +75,14 @@ export function HeroScene() {
   }
 
   return (
-    <SceneTrack className="min-h-[100svh]">
+    <>
+      {/* OUTSIDE THE TRACK, and it has to be. `position: fixed` is contained by
+          any ancestor that paints its own box — the section is `overflow-clip`,
+          which in Chrome clips fixed descendants — so a floating control nested
+          inside the scene stops floating the moment the hero scrolls away. */}
+      <SoundToggle muted={muted} onToggle={toggleSound} loaded={loaded} reduce={!!reduce} />
+
+      <SceneTrack className="min-h-[100svh]">
       <section id="top" className="relative flex min-h-[100svh] flex-col overflow-clip">
         {/* THE SPOT. Ungraded and unscrimmed across the middle — the old
             `brightness(0.62)` and 62% ground scrim existed to keep white type
@@ -204,9 +204,9 @@ export function HeroScene() {
               ))}
             </ul>
 
-            {/* The two controls and the way out. The sound toggle stays over the
-                footage on purpose — it is a video control, and a visitor
-                reaching for it looks at the video, not further down the page. */}
+            {/* The way out. The sound toggle used to sit here, next to it — it
+                left for the floating control, because a mechanism that stops
+                autoplaying audio is worth nothing if it scrolls off screen. */}
             <Cue
               delay={1.15}
               loaded={loaded}
@@ -214,7 +214,6 @@ export function HeroScene() {
               mask={false}
               className="flex flex-wrap items-center gap-x-7 gap-y-3"
             >
-              <SoundToggle muted={muted} onToggle={toggleSound} />
               <a
                 href={cta.secondary.href}
                 className="mono text-ink-muted transition-colors duration-150 hover:text-ink"
@@ -229,18 +228,31 @@ export function HeroScene() {
           </div>
         </div>
       </section>
-    </SceneTrack>
+      </SceneTrack>
+    </>
   );
 }
 
 /**
- * The one control on the site that is not decorative chrome.
+ * The one control on the site that is not decorative chrome — and now the only
+ * route to the hero's sound, since nothing asks for it at the door any more.
  *
  * WCAG 1.4.2: audio that plays automatically for more than three seconds needs a
- * mechanism to stop it, and 48 seconds of sound design is well past that. It is
- * a real button in the tab order, deliberately outside the `aria-hidden`
- * spectacle layer — the "everything in the hero's atmosphere is inert" rule does
- * not extend to a control the spec requires.
+ * mechanism to stop it, and 48 seconds of sound design is well past that. The
+ * spot is muted until this is pressed, so the letter of 1.4.2 is not in play —
+ * but this is also the only thing that STOPS it once it is on, which is why it
+ * floats instead of sitting in the hero's floor strip where it used to. A stop
+ * mechanism that scrolls out of reach is not a mechanism. It is a real button in
+ * the tab order, deliberately outside the `aria-hidden` spectacle layer.
+ *
+ * IT SITS BOTTOM-RIGHT AND IT IS MEANT TO BE SEEN. The first pass put it
+ * bottom-left in the hero's quiet vocabulary — muted ink on 78% ground — and it
+ * disappeared into the footage, which is the one thing the only control for sound
+ * cannot do. So: full `--ink`, an `--ink/40` ring rather than a hairline, 88%
+ * ground behind it, and the right-hand side where a media control is looked for.
+ * Still hero vocabulary, just at the top of its range instead of the bottom.
+ *
+ * `z-50` — under the grain at 60 like everything else, above every scene.
  *
  * THE ICON AND THE LABEL BOTH REPORT STATE. They disagreed once — the label
  * named the action ("Sound on" = what a click would do) while the icon drew the
@@ -252,13 +264,28 @@ export function HeroScene() {
  * icon, label and `aria-pressed` — and a toggle button does not need to
  * advertise its action, because that is what the pressed state already means.
  */
-function SoundToggle({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
+function SoundToggle({
+  muted,
+  onToggle,
+  loaded,
+  reduce,
+}: {
+  muted: boolean;
+  onToggle: () => void;
+  loaded: boolean;
+  reduce: boolean;
+}) {
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onToggle}
       aria-pressed={!muted}
-      className="press mono flex items-center gap-2 text-ink-muted transition-colors duration-150 hover:text-ink"
+      /* Arrives with the hero's floor furniture, not before it — the curtain is
+         still fading at 0.55s. */
+      initial={reduce ? false : { opacity: 0, y: 12 }}
+      animate={reduce ? undefined : { opacity: loaded ? 1 : 0, y: loaded ? 0 : 12 }}
+      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.8 }}
+      className="press mono fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-full border border-ink/40 bg-ground/88 py-3 pr-5 pl-4 text-ink shadow-[0_2px_20px_rgba(0,0,0,0.45)] backdrop-blur-[3px] transition-colors duration-200 hover:border-ink/70 hover:bg-ground-3 focus-visible:border-ink/70 focus-visible:bg-ground-3 md:right-7 md:bottom-7"
     >
       <svg
         aria-hidden
@@ -280,7 +307,7 @@ function SoundToggle({ muted, onToggle }: { muted: boolean; onToggle: () => void
         )}
       </svg>
       {muted ? "Sound off" : "Sound on"}
-    </button>
+    </motion.button>
   );
 }
 

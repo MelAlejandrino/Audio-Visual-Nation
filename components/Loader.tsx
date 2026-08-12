@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   motion,
   useMotionTemplate,
@@ -20,19 +20,19 @@ import { hero } from "@/lib/content";
  * thing this company does and the reason the reveal runs bottom-to-top — a
  * rising curtain uncovers the floor first.
  *
- * THE CURTAIN DOES NOT LIFT ITSELF. It counts, it arms, and then it waits to be
- * tapped. That is a deliberate trade and it buys the one thing the platform
- * refuses to give away: a user gesture. Browsers reject unmuted `play()` without
- * prior engagement with the origin, so an auto-lifting curtain meant the hero's
- * sound design was a coin-flip that mostly landed on "muted". A tap makes it
- * certain — and it satisfies WCAG 1.4.2 by construction rather than by fallback,
- * because nothing plays until the visitor asks for it.
+ * THE CURTAIN LIFTS ITSELF. It counts, it lands, it goes — nothing to press.
+ * This used to be a gate: a `Click to Begin` control that waited for a tap,
+ * because a tap is the one thing the platform will not give away for free and
+ * unmuted `play()` needs it. That was traded away deliberately at the client's
+ * request — nobody saw the site until they tapped, which is a real conversion
+ * cost — so the hero now autoplays MUTED and sound moves to a floating toggle
+ * that the visitor can press whenever they like. WCAG 1.4.2 is satisfied by that
+ * control rather than by nothing-plays-until-asked.
  *
- * THE COST, STATED PLAINLY: nobody sees the site until they tap. That is a real
- * conversion cost and the reason to keep the armed state to one obvious control
- * with a huge hit area. If it is ever judged too expensive, the way back is to
- * call `begin()` from the ceiling timer instead of `arm()` — the hero already
- * handles a muted start.
+ * THE LANDING BEAT is what the tap used to occupy: at 100 the brackets pull in,
+ * the wordmark finishes filling, the count drops to HUD texture and the meters
+ * slam to full. Then the blackout. Keep `LAND_MS` — cutting straight from 099 to
+ * black throws the whole choreography away in the last frame that anyone watches.
  *
  * THE COUNTER IS NOT PURE THEATRE. It eases 0 → 100 over 1.5s for the look, but
  * arming is additionally gated on the window `load` event, so a slow connection
@@ -47,15 +47,16 @@ import { hero } from "@/lib/content";
 const HOLD_AFTER_COUNT = 260;
 const COUNT_MS = 1500;
 const CEILING_MS = 4000;
+/** The landing beat — counted out, everything snapping into focus, then black. */
+const LAND_MS = 760;
 
 export function Loader() {
   const reduce = useReducedMotion();
   const [pct, setPct] = useState(0);
-  /** Counted out and waiting for the gesture. */
+  /** Counted out. The last beat before the blackout, not a control. */
   const [armed, setArmed] = useState(false);
   const [lifting, setLifting] = useState(false);
   const [gone, setGone] = useState(false);
-  const enterRef = useRef<HTMLButtonElement>(null);
 
   /**
    * THE FOLLOW SPOT. A sprung pointer in viewport units, defaulting to the
@@ -74,41 +75,14 @@ export function Loader() {
   const spotTop = useMotionTemplate`calc(${spotY}% - 23vmin)`;
 
   /**
-   * The mask that lights the label.
+   * The label used to be lit by a pointer-rebased `mask-image` — a follow spot on
+   * a control, which needed the element's own box measured on arm and on resize.
+   * With no control to light there is nothing to rebase: the wordmark fills from
+   * the COUNT instead, one `clip-path` off a number we already have, and it works
+   * identically on touch where no pointer ever arrives.
    *
-   * `mask-image` resolves against the ELEMENT's box, not the viewport, so the
-   * viewport pointer has to be rebased into the label's own coordinates or the
-   * spot lands somewhere off to the right of wherever the cursor actually is.
-   * The label's origin is measured once on arming and on resize — not on every
-   * pointer move, which would force a layout read per frame — and held in
-   * motion values so re-measuring never costs a React render.
+   * 0 → 1 down the viewport. Feeds the meter's lean.
    */
-  const boxX = useMotionValue(0);
-  const boxY = useMotionValue(0);
-
-  useEffect(() => {
-    if (!armed) return;
-    const measure = () => {
-      const r = enterRef.current?.getBoundingClientRect();
-      if (!r) return;
-      boxX.set(r.left);
-      boxY.set(r.top);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [armed, boxX, boxY]);
-
-  // Guarded for SSR: useTransform computes an initial value eagerly, and this
-  // component is server-rendered before it is ever interactive.
-  const vw = () => (typeof window === "undefined" ? 0 : window.innerWidth);
-  const vh = () => (typeof window === "undefined" ? 0 : window.innerHeight);
-  const maskX = useTransform([spotX, boxX], ([s, b]) => ((s as number) / 100) * vw() - (b as number));
-  const maskY = useTransform([spotY, boxY], ([s, b]) => ((s as number) / 100) * vh() - (b as number));
-
-  const spotMask = useMotionTemplate`radial-gradient(26vmin 26vmin at ${maskX}px ${maskY}px, #000 0%, #000 30%, transparent 74%)`;
-
-  /** 0 → 1 down the viewport. Feeds the meter's lean. */
   const pointerY = useTransform(spotY, (v) => v / 100);
 
   function trackPointer(e: React.PointerEvent<HTMLDivElement>) {
@@ -142,17 +116,22 @@ export function Loader() {
   }, [lifting]);
 
   /**
-   * The gesture. Must run from a real click/keypress — everything downstream
-   * that needs user activation (the hero's unmuted `play()`) depends on being
-   * inside this call stack.
+   * The handover. Called from a timer now, not a tap — which is exactly what the
+   * hero's playback had to be rewritten around: no user activation means no
+   * unmuted `play()`, so the hero starts muted and the floating toggle owns
+   * sound. Nothing here may become async anyway: `avn:loaded` is what cues the
+   * hero's entrance and its playback, and both want to be running before the
+   * black has finished fading.
    *
-   * `avn:loaded` is dispatched synchronously here, which is the whole trick:
-   * React flushes the discrete click update before the task ends, so HeroScene's
-   * effect calls `play()` while the activation from this very tap is still live.
-   * Move this to a timeout or an await and the sound silently stops working.
+   * Guarded by a ref rather than by `lifting`, because the timers that call this
+   * close over the first render's state.
    */
-  const begin = () => {
-    if (lifting) return;
+  const started = useRef(false);
+  const begin = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
+    setPct(100);
+    setArmed(true);
     setLifting(true);
     // Announce as the curtain STARTS to lift, so the hero rises into the gap
     // rather than popping in after it has cleared.
@@ -160,35 +139,35 @@ export function Loader() {
     window.dispatchEvent(new Event("avn:loaded"));
     // Whatever the visitor did behind the curtain, the reveal starts at the top.
     window.scrollTo(0, 0);
-  };
-
-  // Send focus to the control the moment it exists, so the curtain is passable
-  // by keyboard without hunting for it.
-  useEffect(() => {
-    if (armed) enterRef.current?.focus();
-  }, [armed]);
+  }, []);
 
   useEffect(() => {
     let raf = 0;
     let holdTimer: ReturnType<typeof setTimeout>;
+    let landTimer: ReturnType<typeof setTimeout>;
 
-    const arm = () => {
+    /** Counted out: snap everything into focus, hold the beat, then hand over. */
+    const land = () => {
       cancelAnimationFrame(raf);
       setPct(100);
       setArmed(true);
+      landTimer = setTimeout(begin, reduce ? 200 : LAND_MS);
     };
 
-    // The failsafe. Fires regardless of tab visibility or rAF.
-    const ceiling = setTimeout(arm, CEILING_MS);
+    // The failsafe. Fires regardless of tab visibility or rAF — and it goes
+    // straight to `begin`, because a curtain that stalls now strands the visitor
+    // behind it with nothing to press.
+    const ceiling = setTimeout(begin, CEILING_MS);
 
     // Motion off: no count animation at all. `pct` stays 0 and the rendered
     // value is derived below — setting it here would be a synchronous setState
     // in an effect body for a value that was never going to change.
     if (reduce) {
-      holdTimer = setTimeout(arm, 400);
+      holdTimer = setTimeout(land, 400);
       return () => {
         clearTimeout(ceiling);
         clearTimeout(holdTimer);
+        clearTimeout(landTimer);
       };
     }
 
@@ -203,7 +182,7 @@ export function Loader() {
       const t = Math.min(1, (now - start) / COUNT_MS);
       setPct(Math.round((1 - Math.pow(1 - t, 3)) * 100));
       if (t >= 1 && pageLoaded) {
-        holdTimer = setTimeout(arm, HOLD_AFTER_COUNT);
+        holdTimer = setTimeout(land, HOLD_AFTER_COUNT);
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -214,9 +193,10 @@ export function Loader() {
       cancelAnimationFrame(raf);
       clearTimeout(ceiling);
       clearTimeout(holdTimer);
+      clearTimeout(landTimer);
       window.removeEventListener("load", onLoad);
     };
-  }, [reduce]);
+  }, [reduce, begin]);
 
   if (gone) return null;
 
@@ -224,24 +204,18 @@ export function Loader() {
 
   return (
     <div
-      /* It stops being a progressbar the moment it stops reporting progress —
-         an armed curtain is a control, and leaving `aria-valuenow` on it would
-         announce a finished loading bar over the thing you actually need to
-         press. */
-      role={armed ? undefined : "progressbar"}
-      aria-label={armed ? undefined : "Loading Audio Visual Nation"}
-      aria-valuenow={armed ? undefined : shown}
-      aria-valuemin={armed ? undefined : 0}
-      aria-valuemax={armed ? undefined : 100}
-      /* TAP ANYWHERE. The handler lives here rather than on the button so that
-         the whole curtain is the hit area — and because a click on the button,
-         or Enter/Space from the keyboard, bubbles up to exactly this point. One
-         handler serves pointer and keyboard, and `begin()` guards re-entry. */
-      onClick={armed ? begin : undefined}
-      className="fixed inset-0 z-100"
-      /* Once it starts lifting it must stop swallowing clicks, or the first
-         second of the hero is dead to the pointer. */
-      style={{ pointerEvents: lifting ? "none" : "auto" }}
+      /* A progressbar the whole way through now: it reports progress until it
+         leaves, and it never becomes a control. There is nothing to press, so
+         nothing steals focus and the tab order is the page's from the first
+         frame. */
+      role="progressbar"
+      aria-label="Loading Audio Visual Nation"
+      aria-valuenow={shown}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      /* Never swallows the pointer. The curtain is on a timer, so a click on it
+         does nothing — and once it starts fading, anything under it is live. */
+      className="pointer-events-none fixed inset-0 z-100"
     >
       {/* Panel behind — the blue one. It no longer slides; it dims, and it must
           be GONE BEFORE the black panel in front starts to fade. It only ever
@@ -258,6 +232,10 @@ export function Loader() {
       <motion.div
         onPointerMove={trackPointer}
         className="absolute inset-0 flex flex-col justify-between overflow-clip bg-ground px-6 py-6 md:px-10 md:py-10"
+        /* The one layer that takes the pointer, and only while it is solid: the
+           spot and the meter lean need pointer moves, and the moment it starts
+           fading the hero underneath has to be live. */
+        style={{ pointerEvents: lifting ? "none" : "auto" }}
         animate={{ opacity: lifting ? 0 : 1 }}
         /* THE BLACKOUT, and its budget is measured from the footage. The banner
            holds pure black for its first 320ms before it ramps up. So: content
@@ -286,16 +264,14 @@ export function Loader() {
             own overlay values, mirrored — not invented telemetry. */}
         <div className="relative flex items-start justify-between gap-6">
           <div>
-            {/* The name in condensed, not 11px mono. It is the only place the
-                brand speaks before the footage does, and a mono caption made the
-                curtain read as a system dialog rather than a marquee. */}
-            <p className="font-condensed text-xl leading-none tracking-[0.01em] text-ink uppercase md:text-2xl">
-              Audio Visual Nation
-            </p>
+            {/* The name used to sit here in condensed at 2xl, because the middle
+                of the curtain belonged to a button. It has moved to the middle at
+                full size — printing it twice on one black panel just made the
+                small copy read as a stray caption. What is left is the slate. */}
             {/* Front of house, not flight telemetry. The coordinate readout the
                 banner overlays its own footage with read as an aircraft HUD the
                 moment it was lifted onto a black panel with a countdown. */}
-            <p className="mono mt-2 text-ink-muted">Front of house · Cue 01</p>
+            <p className="mono text-ink-muted">Front of house · Cue 01</p>
           </div>
           <div className="shrink-0 text-right">
             <p className="mono text-ink-muted">Live events · Nationwide</p>
@@ -314,66 +290,56 @@ export function Loader() {
           </div>
         </div>
 
-        {/* THE GATE. Sits in the empty middle the justify-between layout already
-            leaves, so arming rearranges nothing — the counter and the rule stay
-            exactly where they were and the control simply appears between them.
+        {/* THE FILL. Sits in the empty middle the justify-between layout already
+            leaves, where the gate button used to. The name is stroked, and a
+            filled copy behind the same box is clipped to the count — so the
+            wordmark inks itself in as the page loads and is solid at 100.
 
-            EVERYTHING IS INSIDE THE BUTTON, on purpose. The kicker, the word and
-            the sound note read as one accessible name — "Click to Begin · Plays
-            with sound" — which is exactly what a screen reader should hear, and
-            it means the whole stack shares one hover and focus state. */}
+            THE STROKE IS THE FLOOR. Same rule the gate's follow spot had: the
+            light may only ever ADD. Legibility never depends on the fill, so a
+            stalled count reads as an outlined wordmark, not a missing one.
+
+            ONE `clip-path` OFF A NUMBER WE ALREADY HAVE — no mask rebasing, no
+            box measuring, no resize listener, and identical on touch. It renders
+            from the first frame rather than appearing on arm, because there is no
+            longer a state change worth staging: the fill IS the progress. */}
         <div className="relative flex flex-1 items-center justify-center">
-          {armed && (
-            <motion.button
-              ref={enterRef}
-              type="button"
-              /* No onClick: the container's handler catches this by bubbling,
-                 for pointer and keyboard alike. */
-              className="press group relative flex cursor-pointer flex-col items-center gap-3 outline-none"
-              initial={reduce ? false : { opacity: 0, y: 16 }}
-              animate={reduce ? undefined : { opacity: lifting ? 0 : 1, y: 0 }}
-              transition={{ duration: lifting ? 0.12 : 0.6, ease: [0.16, 1, 0.3, 1] }}
+          <motion.div
+            className="relative"
+            animate={
+              reduce
+                ? undefined
+                : { opacity: lifting ? 0 : 1, scale: lifting ? 1.03 : 1, y: armed ? -6 : 0 }
+            }
+            transition={{
+              duration: lifting ? 0.14 : 0.7,
+              ease: lifting ? "easeOut" : [0.16, 1, 0.3, 1],
+            }}
+          >
+            {/* aria-hidden: the h1 in the hero is the accessible name for this,
+                and the curtain already announces itself as a progressbar. */}
+            <p aria-hidden className="gate-type gate-outline text-center">
+              {hero.wordmark.map((w) => (
+                <span key={w} className="block">
+                  {w}
+                </span>
+              ))}
+            </p>
+
+            <p
+              aria-hidden
+              className="gate-type absolute inset-0 text-center text-ink"
+              /* Right inset, so it wipes left to right — the same direction the
+                 rule below it fills. */
+              style={{ clipPath: `inset(0 ${100 - shown}% 0 0)` }}
             >
-              <SoundRings reduce={!!reduce} />
-
-              <span className="mono relative text-ink-muted transition-colors duration-300 group-hover:text-ink group-focus-visible:text-ink">
-                House lights down
-              </span>
-
-              <span className="relative block text-center">
-                {/* The stroked copy is the real, always-legible label. */}
-                <span className="gate-type gate-outline block">Click to Begin</span>
-
-                {/* The lit copy. Identical box, filled, revealed only where the
-                    spot falls — so the light adds and never subtracts. */}
-                <motion.span
-                  aria-hidden
-                  className="gate-type absolute inset-0 block text-ink"
-                  style={{ maskImage: spotMask, WebkitMaskImage: spotMask }}
-                >
-                  Click to Begin
-                </motion.span>
-              </span>
-
-              {/* Says what the tap does. Nobody should be surprised by audio. */}
-              <span className="mono relative flex items-center gap-2 text-ink-muted transition-colors duration-300 group-hover:text-ink group-focus-visible:text-ink">
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="size-3.5 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                >
-                  <path d="M11 5 6 9H3v6h3l5 4z" />
-                  <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                  <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-                </svg>
-                Plays with sound
-              </span>
-            </motion.button>
-          )}
+              {hero.wordmark.map((w) => (
+                <span key={w} className="block">
+                  {w}
+                </span>
+              ))}
+            </p>
+          </motion.div>
         </div>
 
         {/* The count, and the channel arm reading off the same number — the
@@ -417,55 +383,12 @@ export function Loader() {
   );
 }
 
-/**
- * Sound leaving a source.
- *
- * THIS REPLACED A TARGETING RETICLE — a rotating dashed gauge with cardinal
- * ticks, which made the gate read as a missile lock. Same job, same circular
- * composition, opposite reference: rings swelling out of the word and dying
- * away, on a slow four-count. A PA pushing air, not an instrument acquiring.
- *
- * It still has to earn its keep as an AFFORDANCE. Outlined type centred in a
- * black field is a title, not a button, and the pulse is what says "this is
- * live and it wants pressing". Hover and focus warm it to signal so pointer and
- * keyboard get the same answer to "am I on it?".
- *
- * Sized in `vmin` so it stays circular at every viewport, and
- * `pointer-events-none` so it never steals the tap from the button it wraps.
+/*
+ * SoundRings lived here — four rings swelling out of the gate on a four-count,
+ * an affordance that said "this is live and it wants pressing". With nothing to
+ * press it was decoration around a title, so it went with the button. The
+ * breathing `.gate-bloom` is what keeps the panel alive now.
  */
-const RINGS = [0, 1, 2, 3];
-
-function SoundRings({ reduce }: { reduce: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute top-1/2 left-1/2 size-[56vmin] -translate-x-1/2 -translate-y-1/2"
-    >
-      {/* No fixed ring at the centre. One sat here as the "driver" the pulses
-          left from, and at this size it landed inside the word itself — a
-          circle struck through BEGIN, going blue on hover. The pulses read as a
-          source on their own; the word does not need a hole in it. */}
-      {RINGS.map((i) => (
-        <motion.span
-          key={i}
-          className="absolute inset-0 rounded-full border border-rule-strong transition-colors duration-500 group-hover:border-signal-hot group-focus-visible:border-signal-hot"
-          /* Motion off: one ring, held at rest. The metaphor survives; the
-             pulsing does not. */
-          initial={reduce ? { scale: 0.62, opacity: 0.3 } : { scale: 0.38, opacity: 0 }}
-          animate={reduce ? undefined : { scale: [0.38, 1], opacity: [0, 0.42, 0] }}
-          transition={{
-            duration: 4.4,
-            /* Evenly spaced so there is always one ring mid-flight — a gap
-               would read as a stutter rather than a pulse. */
-            delay: i * 1.1,
-            repeat: Infinity,
-            ease: "easeOut",
-          }}
-        />
-      ))}
-    </span>
-  );
-}
 
 /**
  * Corner brackets. The banner frames its picture with them; the curtain frames

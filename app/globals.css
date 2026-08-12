@@ -89,31 +89,31 @@
      hero's h1 is now sr-only. Nothing else on the site used either rule. */
 
   /**
-   * THE GATE — the loader's armed state, dressed as the desk it is.
+   * THE GATE — the loader's centrepiece, dressed as the desk it is.
    *
    * The banner commercial carries its own broadcast overlay: corner brackets,
    * a coordinate readout, CHANNELS 128 / 128, a UTC clock, a channel meter up
-   * the right edge, STATUS LIVE, and big outlined condensed type. The gate
-   * wears the same instrument in standby, so tapping through does not cut from
-   * one visual world to another — it is the same readout going live.
+   * the right edge, STATUS LIVE, and big outlined condensed type. The curtain
+   * wears the same instrument in standby, so the cut into the footage does not
+   * cross into another visual world — it is the same readout going live.
    *
-   * Outlined, not filled, because the fill is the light. The stroke is what
-   * guarantees the label is always legible (15:1 on ground at any size); the
-   * pointer-driven spot only ever *adds* brightness. Legibility never depends
-   * on where the cursor happens to be, which is the whole reason this is safe.
+   * Outlined, not filled, because THE FILL IS THE PROGRESS. The stroke is what
+   * guarantees the name is always legible (15:1 on ground at any size) and the
+   * fill only ever *adds*. It was a pointer-driven spot on a button once; the
+   * rule survived the button, which is why a stalled count still reads.
    */
   /**
-   * THE WHOLE INSTRUCTION, AND IT HAS TO OUT-SHOUT THE COUNTER. The count next
-   * to it runs to 11rem, so a 6rem control loses the composition to a number
-   * whose job is already finished — the first version of this gate made exactly
-   * that mistake. `TAP TO BEGIN` is twelve characters of Anton, so it takes a
-   * smaller size than the one-word version did to stay on one line; the ceiling
-   * is set so the label still reads larger than the figure beside it.
+   * THREE LINES OF THE WORDMARK, so this is sized against the column's HEIGHT,
+   * not to out-shout the counter beside it. At the old 9.5vw / 7rem ceiling —
+   * set when the label was one line of `TAP TO BEGIN` — AUDIO / VISUAL / NATION
+   * stacks past 18rem and collides with the readouts top and bottom. 5.25rem ×
+   * 0.86 × 3 ≈ 13.5rem clears both on a 900px viewport. Raise it and check the
+   * short-viewport case, not the wide one.
    */
   .gate-type {
     font-family: var(--font-condensed);
+    font-size: clamp(1.9rem, 7vw, 5.25rem);
     font-weight: 400;
-    font-size: clamp(2.25rem, 9.5vw, 7rem);
     line-height: 0.86;
     letter-spacing: -0.02em;
     text-transform: uppercase;
@@ -179,7 +179,10 @@
     font-family: var(--font-condensed);
     font-weight: 400;
     font-size: clamp(2.5rem, 7.5vw, 6.5rem);
-    line-height: 0.85;
+    /* 0.92, not 0.85. Anton caps have no descenders, so a stacked three-line
+       masthead at 0.85 reads as one closed slab — the lines need visible air
+       between them, not just between the words. */
+    line-height: 0.92;
     letter-spacing: -0.015em;
     text-transform: uppercase;
   }
