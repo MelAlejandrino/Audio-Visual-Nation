@@ -216,7 +216,7 @@
     font-family: var(--font-condensed);
     font-weight: 400;
     font-size: clamp(2.75rem, 8.5vw, 7.5rem);
-    line-height: 0.86;
+    line-height: 0.98;
     letter-spacing: -0.02em;
     text-transform: uppercase;
   }
