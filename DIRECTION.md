@@ -76,7 +76,7 @@ live. Concretely, and all of it mirrored from the asset rather than invented:
 
 **The label is outlined, and the fill is the light.** A sprung follow-spot
 tracks the pointer: a screen-blended bloom on the panel, and a radial mask that
-reveals a filled copy of `Tap to begin` only where the light falls. **The stroke
+reveals a filled copy of `Click to begin` only where the light falls. **The stroke
 is what guarantees legibility** (15:1 on ground) — the spot only ever *adds*
 brightness, so the label is never dependent on where the cursor happens to be.
 It defaults to centre and breathes on its own timer, which is what makes it work
@@ -223,7 +223,7 @@ the company name and the audio, so:
 - Under `prefers-reduced-motion` it holds the poster: no playback, no audio.
 
 **Sound, and how the gate pays for it.** The brief was autoplay with sound; no
-browser permits it unprompted. The loader's `Tap to begin` is what makes it work
+browser permits it unprompted. The loader's `Click to begin` is what makes it work
 — see the load-in above — so `v.muted = false; v.play()` runs inside a live user
 activation and simply succeeds. The muted fallback stays anyway: it now covers
 the curtain being bypassed rather than the common case. Losing the sound is an
@@ -567,7 +567,7 @@ construction: black on a white photograph, white on the unlit stage. It fails on
 mid-grey, which no single blend mode survives, and which is what the glow is there to cover.
 
 The rule that survives intact is the one that mattered. The gate's spot may only add light **because
-the legibility of `Tap to begin` depends on it**; nothing here does legibility work for any text.
+the legibility of `Click to begin` depends on it**; nothing here does legibility work for any text.
 
 - **The `↗` still only appears where there is somewhere to go.** Links and buttons get the glyph;
   headings, decks, `.display-index` captions and anything marked `data-cursor="wide"` open the ring

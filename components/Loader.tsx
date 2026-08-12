@@ -319,7 +319,7 @@ export function Loader() {
             exactly where they were and the control simply appears between them.
 
             EVERYTHING IS INSIDE THE BUTTON, on purpose. The kicker, the word and
-            the sound note read as one accessible name — "Tap to Begin · Plays
+            the sound note read as one accessible name — "Click to Begin · Plays
             with sound" — which is exactly what a screen reader should hear, and
             it means the whole stack shares one hover and focus state. */}
         <div className="relative flex flex-1 items-center justify-center">
@@ -342,7 +342,7 @@ export function Loader() {
 
               <span className="relative block text-center">
                 {/* The stroked copy is the real, always-legible label. */}
-                <span className="gate-type gate-outline block">Tap to Begin</span>
+                <span className="gate-type gate-outline block">Click to Begin</span>
 
                 {/* The lit copy. Identical box, filled, revealed only where the
                     spot falls — so the light adds and never subtracts. */}
@@ -351,7 +351,7 @@ export function Loader() {
                   className="gate-type absolute inset-0 block text-ink"
                   style={{ maskImage: spotMask, WebkitMaskImage: spotMask }}
                 >
-                  Tap to Begin
+                  Click to Begin
                 </motion.span>
               </span>
 

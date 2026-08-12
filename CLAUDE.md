@@ -66,7 +66,7 @@ failure here, not reuse.
   real focusable button outside the `aria-hidden` spectacle layer (WCAG 1.4.2), and the clip cannot
   be treated as safe-to-fail. Every *other* clip here is silent, `aria-hidden` and decorative.
 - **Unmuted autoplay does not exist.** Browsers reject `play()` on an unmuted element without prior
-  media engagement. The loader's `Tap to begin` gate is what supplies the gesture; the hero's muted
+  media engagement. The loader's `Click to begin` gate is what supplies the gesture; the hero's muted
   fallback covers the gate being bypassed — don't "fix" that path away, and set `muted` as a
   property, not a JSX attribute.
 - **The loader's `avn:loaded` dispatch must stay synchronous inside the click handler.** The hero's
@@ -120,7 +120,7 @@ failure here, not reuse.
   banner holds pure black for its first 320ms; the whole exit fits inside that, so it is black
   fading over black. Don't restore the slide and don't widen the durations without re-measuring —
   `DIRECTION.md` has the table and the ffmpeg command.
-- **The gate's spot may only ever add light.** The `Tap to begin` label is stroked, and the
+- **The gate's spot may only ever add light.** The `Click to begin` label is stroked, and the
   pointer-driven mask reveals a filled copy on top. Legibility must never depend on where the
   cursor is — that is what makes a follow-spot on a control safe rather than a stunt.
 - **Contrast is checked, not eyeballed.** Light text on `--signal` fails (3.8:1). Bloom over blue
