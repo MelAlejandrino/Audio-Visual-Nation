@@ -446,6 +446,31 @@
 }
 
 /* ---------------------------------------------------------------------------
+   The native arrow is retired.
+
+   UNLAYERED ON PURPOSE. Cascade layers beat specificity, and Tailwind's
+   `utilities` layer sorts after `components` — put this in @layer components and
+   the `cursor-pointer` utility on the loader's button wins, leaving one native
+   arrow on the one control that matters most. Unlayered rules outrank every
+   layer, so this is the only place it works.
+
+   `.blob-cursor` is added to <html> by components/Cursor.tsx on mount, so a JS
+   failure leaves the native arrow exactly where it was. The two capability
+   queries keep it off touch (`hover: hover` / `pointer: fine`), and the
+   reduced-motion query is the whole reduced-motion story for this feature: the
+   lag IS the blob, so a motion-sensitive visitor keeps their own cursor rather
+   than being handed a worse one. Nothing to add to the block at the end of this
+   file.
+--------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html.blob-cursor,
+  html.blob-cursor * {
+    cursor: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Interaction vocabulary — small and reused.
    One easing across the whole interaction layer: cubic-bezier(0.4, 0, 0.2, 1).
 --------------------------------------------------------------------------- */
@@ -556,6 +581,128 @@
 
   .press:active {
     transform: scale(0.98);
+  }
+
+  /**
+   * THE CURSOR — TWO LAYERS, TWO JOBS, TWO BLEND MODES.
+   *
+   * This is the one place on the site where "a follow spot may only ever add
+   * light" does not hold, and the reason is worth keeping. The first cut was a
+   * single screen-blended bloom of signal — the gate's spot, moved onto the
+   * page. It is invisible on the bright half of the site, and not by accident:
+   * SCREEN OVER WHITE IS WHITE. Adding light to a blown-out photograph adds
+   * nothing, so the cursor vanished over the hero video, the lighting panel and
+   * every pale frame in where-we-work. A light is the wrong instrument for the
+   * one element that must be visible on every ground.
+   *
+   * So the light keeps the brand and a second layer keeps the function:
+   *
+   *   .cursor-glow  screen  signal radial, squashes with travel   THE BLOB
+   *   .cursor-core  difference  white dot → ring, holds the ↗     THE POINTER
+   *
+   * `difference` inverts its backdrop, so the core is visible by construction:
+   * black on a white photograph, white on the unlit stage. It only fails on an
+   * exact mid-grey, which no single blend mode can survive — which is what the
+   * glow is there to cover. The rule that survives intact is the one that
+   * mattered: nothing here does legibility work for any text.
+   *
+   * z 55/56 is above the nav (50) and deliberately BELOW `.grain` (60): both
+   * layers are gradients on near-black, which is precisely what the grain exists
+   * to dither. Below the loader (100) too — while the curtain is up, the gate's
+   * own spot is the cursor and there is never a second one.
+   *
+   * Boxes are centred with px margins, never `%`: percentage margins resolve
+   * against the parent's width (the body), not the element's. All sizing is
+   * `scale`, so the centre stays put.
+   *
+   * Each blend sits on the TRANSLATED element with the paint on a child. The
+   * other way round scopes the blend to the transformed wrapper's own group
+   * rather than the page, and both layers go flat.
+   */
+  .cursor-glow,
+  .cursor-core {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .cursor-glow {
+    z-index: 55;
+    width: 220px;
+    height: 220px;
+    margin: -110px 0 0 -110px;
+    mix-blend-mode: screen;
+  }
+
+  /**
+   * NO `filter: blur()` — the one place the `.bloom` recipe is not copied
+   * wholesale. The gradient's falloff is already soft, and a blur on something
+   * that moves every frame is a full repaint every frame.
+   *
+   * 55% is a measured ceiling, not a taste call. Screen-blending signal onto
+   * `--signal-deep` (the footer CTA, where-we-work frame 08) drops white on it
+   * from 8.7:1 to 4.63:1 at the glow's dead centre — it clears 4.5:1 with almost
+   * nothing to spare, and 70% takes it to 4.20:1, which fails. Radius is free,
+   * alpha is not: this is why the cursor was made brighter by growing the glow
+   * and adding the core, rather than by turning this number up.
+   */
+  .cursor-glow-paint {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--color-signal) 55%, transparent) 0%,
+      color-mix(in oklab, var(--color-signal) 20%, transparent) 42%,
+      transparent 100%
+    );
+  }
+
+  .cursor-core {
+    z-index: 56;
+    width: 100px;
+    height: 100px;
+    margin: -50px 0 0 -50px;
+    mix-blend-mode: difference;
+    color: #fff;
+  }
+
+  /* Both children share one grid cell so the glyph sits inside the ring. */
+  .cursor-core > * {
+    grid-area: 1 / 1;
+  }
+
+  /**
+   * Dot and ring are ONE element and one box. `box-sizing: border-box` means a
+   * 50px border on a 100px circle closes the hole completely, so "solid dot" and
+   * "hollow ring" are the same element at two border widths — no cross-fade
+   * between two shapes, and the size change stays a compositor-only `scale`.
+   *
+   * 150ms is the `.press` rung of the interaction ladder, the tactile one. The
+   * cursor gets the fastest existing number rather than a new one: 500ms is
+   * right for a page responding to you and wrong for the thing in your hand.
+   */
+  .cursor-ring {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border-style: solid;
+    border-color: currentColor;
+    transition: border-width 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* White, not signal-hot: inside the difference layer it inverts to stay
+     legible on any ground, and blue would only survive on the dark half. The
+     arrows ON the page stay blue — this is the one in your hand. */
+  .cursor-arrow {
+    display: block;
+    font-size: 1.05rem;
+    line-height: 1;
   }
 
   /**

@@ -547,6 +547,74 @@ The page previously ran nine scenes (promise, contrast ledger, crew sequence, pr
 process, closing). Those were cut. Their verified copy is in git history and still sourced in
 `docs/inventory.md` if any of it returns.
 
+### The cursor
+
+**The native arrow is retired.** `components/Cursor.tsx` replaces it with two layers, two jobs and
+two blend modes:
+
+| Layer | Blend | What it is |
+|---|---|---|
+| `.cursor-glow` | `screen` | A 121px radial of `--signal` that blooms to 275px and squashes toward its direction of travel — the blob |
+| `.cursor-core` | `difference` | A 14px white dot that opens into a 78px ring and holds the `↗` — the pointer |
+
+**SCREEN OVER WHITE IS WHITE, and that is why there are two layers.** The first cut was the glow
+alone: the gate's follow spot, moved onto the page, obeying *a spot may only ever add light*. It
+cannot be seen on the bright half of this site — adding light to a blown-out photograph adds
+nothing, so the cursor vanished over the hero video, over the lighting panel, and over every pale
+frame in where-we-work. **A light is the wrong instrument for the one element that has to be visible
+on every ground.** `difference` inverts its backdrop instead, so the core is legible by
+construction: black on a white photograph, white on the unlit stage. It fails only on an exact
+mid-grey, which no single blend mode survives, and which is what the glow is there to cover.
+
+The rule that survives intact is the one that mattered. The gate's spot may only add light **because
+the legibility of `Tap to begin` depends on it**; nothing here does legibility work for any text.
+
+- **The `↗` still only appears where there is somewhere to go.** Links and buttons get the glyph;
+  headings, decks, `.display-index` captions and anything marked `data-cursor="wide"` open the ring
+  and bloom the glow instead. An arrow on a masthead is an affordance that leads nowhere — the ring
+  is what makes *every* hover answer without lying about it.
+- **The glow's 55% is a measured ceiling, not a taste call.** Screen-blending signal onto
+  `--signal-deep` — the footer CTA and where-we-work frame 08 — takes white on it from 8.7:1 to
+  **4.63:1** at the glow's dead centre. That clears 4.5:1 with almost nothing spare, and **70% takes
+  it to 4.20:1, which fails.** Radius is free and alpha is not, which is why "the cursor is too
+  subtle" was answered by growing the glow and adding the core rather than by turning this number
+  up. Re-measure before touching it; a dim state keyed off the blue grounds is the fix if it ever
+  has to move.
+- **The glow squashes and the core does not.** One is the blob, the other is the pointer, and a
+  deforming ring reads as a rendering fault rather than as weight.
+- **Dot and ring are one element at two border widths.** `box-sizing: border-box` means a 50px
+  border on a 100px circle closes the hole completely, so there is no cross-fade between two shapes
+  and the size change stays a compositor-only `scale`.
+- **150ms, the `.press` rung.** The cursor takes the fastest number already on the interaction
+  ladder rather than inventing one: 500ms is right for a page responding to you and wrong for the
+  thing in your hand.
+- **z 55/56: above the nav, below `.grain`.** Both layers are gradients on near-black, which is the
+  entire reason the grain layer exists — sitting under it buys banding control for free. Below the
+  loader at 100 too, so while the curtain is up the gate's own spot is the cursor and there is never
+  a second one.
+- **Each blend goes on the translated element, its paint on a child.** Reversed, the blend is scoped
+  to the transformed wrapper's own group rather than the page, and both layers go flat.
+- **No `filter: blur()`, and this is the one place the `.bloom` recipe is not copied wholesale.**
+  The radial's falloff is already soft; a blur on something that moves every frame is a repaint
+  every frame.
+- **Scale must apply before rotate**, hence the explicit `useMotionTemplate` rather than separate
+  motion style props — the other order locks the ellipse to the X axis and the squash points the
+  wrong way at every heading but zero.
+- **`cursor: none` is unlayered CSS, and it has to be.** Cascade layers beat specificity, and
+  Tailwind's `utilities` layer sorts after `components`, so a layered rule loses to the
+  `cursor-pointer` utility on the loader's button — leaving a native arrow on the one control the
+  whole load-in depends on. It is also gated on `.blob-cursor`, which the component adds on mount,
+  so a JS failure leaves the arrow where it was rather than a page with no cursor at all.
+- **Reduced motion keeps the native cursor.** This is the one place the *paint stays, movement goes*
+  rule inverts, and the reason is that here the lag **is** the blob: held still it is not the same
+  design quieter, it is a worse pointer. The component returns `null` and the media query never
+  fires.
+- **Nothing renders per frame.** The pointer writes to motion values; the only React state is the
+  three-way mode, which changes on element boundaries, and re-setting it is a bailout.
+- **One window-level listener pair, and the only one in the repo.** The four other pointer effects
+  use React `onPointerMove` because they track inside a single element. A cursor cannot. This is not
+  a scroll listener and the one-motion-system rule is untouched.
+
 ## Rules that still bind
 
 - **Content claims come from `docs/inventory.md`.** The 98.5% figure never appears without its

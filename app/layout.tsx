@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Cursor } from "@/components/Cursor";
 import { Loader } from "@/components/Loader";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import "./globals.css";
@@ -85,6 +86,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             nothing gets to sit in front of it. Runs on every visit by design. */}
         <Loader />
         <SmoothScroll>{children}</SmoothScroll>
+        {/* Outside SmoothScroll, deliberately: the blob is positioned in pure
+            viewport coordinates, and Lenis lerps at 0.11 — anything that reads
+            scroll here would trail the pointer. */}
+        <Cursor />
         {/* The page's only grain layer. Fixed, so it does not scroll with
             content and does not multiply per scene. See .grain in globals.css:
             it is banding control for the blooms, not a texture effect. */}
