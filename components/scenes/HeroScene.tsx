@@ -79,7 +79,8 @@ export function HeroScene() {
       {/* OUTSIDE THE TRACK, and it has to be. `position: fixed` is contained by
           any ancestor that paints its own box — the section is `overflow-clip`,
           which in Chrome clips fixed descendants — so a floating control nested
-          inside the scene stops floating the moment the hero scrolls away. */}
+          inside the scene stops floating the moment the hero scrolls away.
+          It also has to outrank the nav's own stacking context, hence z-50. */}
       <SoundToggle muted={muted} onToggle={toggleSound} loaded={loaded} reduce={!!reduce} />
 
       <SceneTrack className="min-h-[100svh]">
@@ -245,24 +246,51 @@ export function HeroScene() {
  * mechanism that scrolls out of reach is not a mechanism. It is a real button in
  * the tab order, deliberately outside the `aria-hidden` spectacle layer.
  *
- * IT SITS BOTTOM-RIGHT AND IT IS MEANT TO BE SEEN. The first pass put it
- * bottom-left in the hero's quiet vocabulary — muted ink on 78% ground — and it
- * disappeared into the footage, which is the one thing the only control for sound
- * cannot do. So: full `--ink`, an `--ink/40` ring rather than a hairline, 88%
- * ground behind it, and the right-hand side where a media control is looked for.
- * Still hero vocabulary, just at the top of its range instead of the bottom.
+ * IT IS A GAUGE, NOT A BUTTON WITH A LABEL ON IT. Three passes before this one
+ * were a pill or a plain filled disc with two words in it, and every one of them
+ * read as a cookie banner: generic chrome, borrowed from nowhere, dropped on top
+ * of a piece of film. This site already owns an instrument — the banner overlays
+ * its own footage with a channel meter, and the loader wears the same one down
+ * its right edge. So the control IS that meter, bent into a circle:
+ *
+ *   - an outer TICK SCALE, 44 dashes around the rim, the desk's own scale;
+ *   - an inner LEVEL ARC that rises and falls on a loop, drawn over the scale;
+ *   - `SOUND` in the display face, not 11px mono, with the cue underneath it.
+ *
+ * Two SVG circles do all of it — the scale is a `stroke-dasharray`, the level is
+ * one animated `pathLength`. No per-bar elements, no halo, nothing stacked behind
+ * the disc. **The instrument is the design; don't put a light behind it.**
+ *
+ * IT IS INSET FROM THE CORNER — 20% of the viewport in from the bottom and the
+ * right, so it sits in the lower-right quadrant of the picture rather than in the
+ * browser's gutter. Pinned to a corner it reads as UI the page shipped with;
+ * placed inside the frame it reads as part of the shot. The shape and size are
+ * `CrewDisc`'s exactly: every edge on this site is square, so a circle is the one
+ * form that cannot be mistaken for the layout behind it, which is what anything
+ * floating over moving footage needs. The two discs are a deliberate pair.
+ *
+ * MUTED IS A BILLBOARD, PLAYING IS FURNITURE. Muted, it is the only saturated
+ * fill on the page and it swells every four seconds if it is being ignored —
+ * because it is not a state indicator, it is the site's pitch for its own asset,
+ * a spot with a sound design nobody hears unless this thing shouts. The moment it
+ * is pressed all of that stops: ground fill, ink type, no wobble, and the blue
+ * moves from the fill into the level arc, which is now reporting something real.
+ * **The loud state must never survive the click.**
+ *
+ * IT MINIMISES, AND IT DOES IT ITSELF ONCE. The corner button collapses it to a
+ * 3.5rem badge that keeps the gauge and drops the type; the badge is still the
+ * toggle, so the WCAG 1.4.2 stop mechanism never goes away — this is a size
+ * control, never a dismiss. And accepting the pitch collapses it automatically,
+ * because a billboard that has already been read is just something in the way.
+ * Expanding again is manual and sticky: it will not re-inflate itself.
+ *
+ * CONTRAST IS CHECKED, NOT EYEBALLED. `--ground` on `--signal-hot` is **7.6:1**,
+ * which is why the loud state inverts to dark type: `--ink` on signal is 3.8:1
+ * and fails. Light type on that fill is the one move not available. The visible
+ * words are also inside the accessible name in both states (WCAG 2.5.3) — hence
+ * "Sound off. Tap to play." rather than a bare "Turn on sound".
  *
  * `z-50` — under the grain at 60 like everything else, above every scene.
- *
- * THE ICON AND THE LABEL BOTH REPORT STATE. They disagreed once — the label
- * named the action ("Sound on" = what a click would do) while the icon drew the
- * state (a crossed-out speaker), so muted rendered as a muted icon captioned
- * "Sound on". It also fought the ARIA: `aria-pressed={false}` alongside the
- * words "Sound on" announces as "Sound on, toggle button, not pressed".
- *
- * State in both is the only reading that stays consistent in all three places —
- * icon, label and `aria-pressed` — and a toggle button does not need to
- * advertise its action, because that is what the pressed state already means.
  */
 function SoundToggle({
   muted,
@@ -275,39 +303,221 @@ function SoundToggle({
   loaded: boolean;
   reduce: boolean;
 }) {
+  const [open, setOpen] = useState(true);
+  const loud = muted && !reduce;
+
+  /**
+   * It folds itself away the once, when the pitch lands — in the handler, not in
+   * an effect watching `muted`: this is a consequence of the press, and a
+   * setState in an effect body is a cascading render for something React already
+   * knows. Nothing re-opens it. A control that inflates itself back to full size
+   * behind your back is the thing everyone hates about floating widgets.
+   */
+  const press = () => {
+    onToggle();
+    if (muted) setOpen(false);
+  };
+
   return (
-    <motion.button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={!muted}
-      /* Arrives with the hero's floor furniture, not before it — the curtain is
-         still fading at 0.55s. */
-      initial={reduce ? false : { opacity: 0, y: 12 }}
-      animate={reduce ? undefined : { opacity: loaded ? 1 : 0, y: loaded ? 0 : 12 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.8 }}
-      className="press mono fixed right-5 bottom-5 z-50 flex items-center gap-2.5 rounded-full border border-ink/40 bg-ground/88 py-3 pr-5 pl-4 text-ink shadow-[0_2px_20px_rgba(0,0,0,0.45)] backdrop-blur-[3px] transition-colors duration-200 hover:border-ink/70 hover:bg-ground-3 focus-visible:border-ink/70 focus-visible:bg-ground-3 md:right-7 md:bottom-7"
-    >
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="size-4 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
+    /* INSET FROM THE CORNER, NOT PINNED TO IT — 20% of the viewport in from the
+       bottom and the right, which lands it in the lower-right quadrant of the
+       composition rather than in the browser chrome's gutter. That is the whole
+       point of the move: an element in the corner reads as UI the page came
+       with, and an element placed inside the frame reads as part of the shot.
+       `justify-end` so collapsing pulls the badge toward the corner instead of
+       leaving it floating in the middle of the space the disc used to hold. */
+    <div className="pointer-events-none fixed right-[20%] bottom-[20%] z-50 flex justify-end">
+      {/* THE NUDGE LIVES ON A WRAPPER, not on the button. The button already owns
+          `.press`, which is a `transform` on `:active`; animating transform on the
+          same element means the two fight and the press stops registering. */}
+      <motion.div
+        className="pointer-events-auto relative"
+        /* Arrives with the hero's floor furniture, not before it — the curtain is
+           still fading at 0.55s. */
+        initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+        animate={
+          reduce
+            ? undefined
+            : {
+                opacity: loaded ? 1 : 0,
+                /* Every four seconds it swells and settles — the one thing that
+                   catches an eye that has already decided this is furniture. It
+                   stops dead when the sound comes on. */
+                scale: loud ? [1, 1.07, 0.98, 1.02, 1] : 1,
+              }
+        }
+        transition={{
+          opacity: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.8 },
+          scale: loud
+            ? { duration: 1.1, ease: "easeInOut", repeat: Infinity, repeatDelay: 2.9, delay: 1.6 }
+            : { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+        }}
       >
-        <path d="M11 5 6 9H3v6h3l5 4z" />
-        {muted ? (
-          <path d="m16 9 5 6m0-6-5 6" />
-        ) : (
-          <>
-            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
-          </>
-        )}
-      </svg>
-      {muted ? "Sound off" : "Sound on"}
-    </motion.button>
+        <button
+          type="button"
+          onClick={press}
+          /* The visible words, in the visible order, inside the accessible name
+             (WCAG 2.5.3) — hence `Sound: play` and not a reworded "Turn on
+             sound", which drops the label a speech-input user would say. */
+          aria-label={muted ? "Sound: play" : "Sound: mute"}
+          className={`press relative grid place-items-center rounded-full border transition-[width,height,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            open ? "size-[7rem] md:size-[8rem]" : "size-14"
+          } ${
+            muted
+              ? "border-signal-hot bg-signal-hot text-ground shadow-[0_6px_30px_rgba(123,147,255,0.45)] hover:bg-signal-soft focus-visible:bg-signal-soft"
+              : "border-ink/40 bg-ground/88 text-ink shadow-[0_2px_20px_rgba(0,0,0,0.5)] backdrop-blur-[2px] hover:border-ink/70 hover:bg-ground-3 focus-visible:border-ink/70 focus-visible:bg-ground-3"
+          }`}
+        >
+          <Gauge muted={muted} reduce={reduce} />
+
+          {open ? (
+            /* TYPE IS BOXED TO THE INSCRIBED SQUARE, at 66% of the diameter.
+               A circle's usable width at any height is its chord there, not its
+               diameter, and the rim carries a 4-unit tick scale on top of that —
+               so `Tap to play` set as one 11px line ran straight into the ticks.
+               Inside this box it wraps to two short lines and cannot reach them.
+               Stacked, never inline: an icon beside the type is the same bug. */
+            <span className="relative flex w-[66%] flex-col items-center gap-1.5 text-center">
+              {muted ? <Bars reduce={reduce} /> : <Speaker />}
+              {/* The display face, not 11px mono. One word at 1.375rem is what
+                  makes this read as an instrument rather than as a caption in a
+                  circle — and it is the only place on the page besides the nav
+                  where the condensed face appears this small. */}
+              <span className="font-condensed text-[1.375rem] leading-none tracking-[0.02em] uppercase">
+                Sound
+              </span>
+              {/* ONE WORD, AND IT NAMES THE ACTION. `Tap to play` was three, and
+                  three words in an 11px mono line is wider than the chord of this
+                  circle at the height it sits — it kept landing on the tick
+                  scale. A verb is all the cue needs to be. */}
+              <span className="mono leading-none opacity-80">{muted ? "Play" : "Mute"}</span>
+            </span>
+          ) : (
+            /* Collapsed, the gauge and the icon carry it alone — the badge is
+               still the toggle, so the stop mechanism never disappears. */
+            <span className="relative">{muted ? <Bars reduce={reduce} /> : <Speaker />}</span>
+          )}
+        </button>
+
+        {/* THE SIZE CONTROL, and it is only ever that. It sits on the rim at 45°
+            rather than at the corner of the bounding box, because the bounding
+            box of a circle is not where its edge is. A sibling of the toggle, not
+            a child: a button inside a button is invalid and the inner one wins
+            every click it should not get. */}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label={open ? "Minimise the sound control" : "Expand the sound control"}
+          className="press mono absolute top-[14.6%] right-[14.6%] grid size-6 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-rule-strong bg-ground text-ink transition-colors duration-200 hover:border-ink hover:bg-ground-3 focus-visible:border-ink focus-visible:bg-ground-3"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 12 12"
+            className="size-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          >
+            <path d="M2.5 6h7" />
+            {!open && <path d="M6 2.5v7" />}
+          </svg>
+        </button>
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * THE METER, BENT INTO A CIRCLE. The banner overlays its own footage with a
+ * channel meter and the loader wears the same one down its right edge; this is
+ * that instrument as a rim gauge, which is what stops the control reading as
+ * borrowed chrome.
+ *
+ * Two circles and no per-tick elements: the scale is a `stroke-dasharray`, and
+ * the level is one `pathLength` between 0 and 1 — Motion drives that natively, so
+ * an animated arc costs a single interpolated number per frame. The scale sits
+ * outside at `r=45` and the level inside at `r=38`, because a dashed track and a
+ * `pathLength` arc both want the dash array and cannot share one circle.
+ *
+ * The level is honest about being decorative: it is a loop, not the audio's real
+ * amplitude. Wiring it to an `AnalyserNode` would mean an AudioContext, a graph
+ * and a rAF read per frame for a 44-tick ring nobody is measuring.
+ */
+function Gauge({ muted, reduce }: { muted: boolean; reduce: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 100"
+      /* -rotate-90 so the arc starts at twelve o'clock rather than at three. */
+      className="pointer-events-none absolute inset-0 size-full -rotate-90"
+    >
+      <circle
+        cx={50}
+        cy={50}
+        r={45}
+        fill="none"
+        strokeWidth={4}
+        /* ~44 ticks around the rim. Tuned against 2πr, not guessed: 6.42 is the
+           circumference divided by 44, and 1.3 of it is ink. */
+        strokeDasharray="1.3 5.12"
+        stroke={muted ? "rgba(8,8,10,0.32)" : "rgba(244,244,246,0.22)"}
+      />
+      <motion.circle
+        cx={50}
+        cy={50}
+        r={38}
+        fill="none"
+        strokeWidth={2}
+        strokeLinecap="round"
+        stroke={muted ? "var(--color-ground)" : "var(--color-signal-hot)"}
+        initial={{ pathLength: reduce ? 0.42 : 0.14, opacity: muted ? 0.9 : 1 }}
+        /* Playing runs shorter and busier than muted: one is an idling desk, the
+           other is a desk with programme on it. */
+        animate={reduce ? undefined : { pathLength: [0.14, 0.68, 0.31, 0.86, 0.24, 0.52, 0.14] }}
+        transition={{ duration: muted ? 5.6 : 3.4, repeat: Infinity, ease: "easeInOut" }}
+      />
+    </svg>
+  );
+}
+
+function Speaker() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-3.5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+    >
+      <path d="M11 5 6 9H3v6h3l5 4z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+/** Four bars on the desk, none of them in step. */
+const BARS = [0.35, 0.75, 0.5, 0.9];
+
+function Bars({ reduce }: { reduce: boolean }) {
+  return (
+    <span aria-hidden className="flex h-3.5 w-3.5 shrink-0 items-center justify-between">
+      {BARS.map((peak, i) => (
+        <motion.span
+          key={i}
+          className="h-full w-0.5 origin-center rounded-full bg-current"
+          initial={{ scaleY: reduce ? peak : 0.25 }}
+          animate={reduce ? undefined : { scaleY: [0.25, peak, 0.4, peak * 0.7, 0.25] }}
+          /* Prime-ish periods, same trick as the loader's meter: the bars must
+             never lock into step or four of them read as one object. */
+          transition={{ duration: 0.9 + i * 0.17, repeat: Infinity, ease: "easeInOut" }}
+        />
+      ))}
+    </span>
   );
 }
 

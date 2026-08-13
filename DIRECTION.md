@@ -240,19 +240,92 @@ attribute** — React does not reliably reflect that one. Playback is still cued
 `avn:loaded` rather than the `autoPlay` attribute, so the first frame lands as the
 blackout finishes.
 
-**The toggle floats, bottom-right, and it is meant to be seen.** It is a real
+**The toggle is a floating disc, and it is two different controls.** It is a real
 `<button>` in the tab order, deliberately *outside* the `aria-hidden` spectacle
 layer, and it is the only route to the audio *and* the only way to stop it — WCAG
-1.4.2 wants a mechanism for anything over three seconds and this spot runs 48. It
-used to sit in the hero's floor strip, which fails on both counts: **a stop
-mechanism that scrolls off screen is not a mechanism**, and at `--ink-muted` on
-78% ground it vanished into the footage. So: `fixed`, full `--ink`, an `--ink/40`
-ring, 88% ground, `z-50` (under the grain at 60, above every scene). Its label
-reports state (`Sound on` / `Sound off`) and `aria-pressed` agrees with it.
+1.4.2 wants a mechanism for anything over three seconds and this spot runs 48.
 
-> It renders **outside `SceneTrack`**, not inside the hero `<section>`. That
-> section is `overflow-clip`, which in Chrome clips `position: fixed` descendants
-> — nested inside it, the control stops floating the moment the hero scrolls away.
+| | Muted | Playing |
+|---|---|---|
+| Fill | Solid `--signal-hot`, `--ground` type | `--ground/88`, `--ink` type, `--ink/40` ring |
+| Gauge | Dark scale, dark level arc | `--ink/22` scale, `--signal-hot` level arc |
+| Icon | Four bars dancing on prime-ish periods | Speaker, still |
+| Motion | Swells and settles every 4s | None |
+| Reads | `SOUND` / `Play` | `SOUND` / `Mute` |
+
+**It is a gauge, not a button with a label on it.** Three passes were a pill or a
+plain filled disc with two words in it, and each read as a cookie banner: generic
+chrome dropped on a piece of film. The site already owns an instrument — the
+banner overlays its own footage with a channel meter, the loader wears the same
+one down its right edge — so the control *is* that meter bent into a circle: a
+44-tick scale around the rim, a level arc rising and falling inside it, and
+`SOUND` in the display face rather than 11px mono.
+
+> Two SVG circles do all of it. The scale is a `stroke-dasharray` (1.3 on 5.12,
+> which is 2πr ÷ 44), the level is one Motion-driven `pathLength`. They sit at
+> different radii — 45 and 38 — because a dashed track and a `pathLength` arc both
+> want the dash array and cannot share a circle. The level is a loop, not the
+> audio's real amplitude: an `AnalyserNode` means an AudioContext, a graph and a
+> rAF read per frame for a ring nobody is measuring.
+
+**Same disc as `CrewDisc`** — `6.5rem`, `7.5rem` past `md`. Every edge on this
+site is square, so a circle is the one shape that cannot be read as part of the
+layout behind it, which is what anything floating over moving footage needs. The
+two discs are a pair: same geometry, opposite paint.
+
+**It minimises to a `3.5rem` badge, and that is a size control, never a dismiss.**
+The badge keeps the gauge, drops the type, and is still the toggle — the WCAG
+1.4.2 stop mechanism cannot be collapsed away. Accepting the pitch collapses it
+automatically, once, **from the click handler and not from an effect watching
+`muted`** (a setState in an effect body is a cascading render for something React
+already knows). Nothing re-opens it: a widget that re-inflates itself behind your
+back is the thing everyone hates about floating widgets. The size button sits on
+the rim at 45%, not at the corner of the bounding box — the bounding box of a
+circle is not where its edge is — and it is a *sibling* of the toggle, because a
+button inside a button is invalid and the inner one wins clicks it should not get.
+
+**Muted is a billboard, playing is furniture.** While muted this is not a state
+indicator, it is the site's pitch for its own asset: an edited spot with a sound
+design nobody hears unless the control shouts. The second it is pressed all of it
+stops — **the loud state must never survive the click**, because there is nothing
+left to advertise and the only remaining job is to be findable when someone wants
+it off.
+
+**It is inset from the corner, not pinned to it — 20% in from the bottom and the
+right.** Pinned to a corner it reads as UI the page shipped with; placed inside
+the frame it reads as part of the shot, and the lower-right quadrant is clear of
+the nav, of the video's animated title (middle of the frame) and of the hero's
+own disc (floor, centred). It is the one element allowed to intrude on the
+composition, and being `fixed` it stays there through every scene.
+
+> Four positions preceded it. The hero's floor strip (`--ink-muted` on 78%
+> ground) vanished into the footage *and* scrolled away — **a stop mechanism that
+> scrolls off screen is not a mechanism**. Then bottom-right hard against the
+> edge, twice, quiet and then loud; then top-centre under the nav. The client
+> called the corner and the current inset, and the reasoning above is the case for
+> it, not a post-hoc defence of a placement nobody chose.
+
+- **`--ground` on `--signal-hot` is 7.6:1**, which is why the loud state inverts
+  to dark type. `--ink` on signal is 3.8:1 and fails — light type on that fill is
+  the one move not available.
+- **The cue is one word, and the word is a verb.** `Play` / `Mute`. Three words of
+  11px mono is wider than this circle's chord at the height the cue sits, so
+  `Tap to play` kept landing on the tick scale — and no amount of boxing the type
+  fixes copy that is simply too long for the shape. The accessible name is
+  `Sound: play` / `Sound: mute`: the visible words, in the visible order (WCAG
+  2.5.3), naming the action rather than the state. There is no `aria-pressed`.
+- **No rings, no bloom.** Both were built — three signal-hot rings leaving the
+  capsule, and the loader's `.gate-bloom` breathing behind it — and both were cut.
+  The capsule is already the only saturated fill on a near-black page; a halo
+  added light to something that was not hard to see, and the rings read as a
+  second control. **The fill is the loud part.**
+- **The nudge is on a wrapper, the centring is on a second one.** `.press` is a
+  transform on `:active` and `-translate-x-1/2` is a transform too — three
+  transforms on one element means the scale eats the offset and the press stops
+  registering.
+- It renders **outside `SceneTrack`**, not inside the hero `<section>`. That
+  section is `overflow-clip`, which in Chrome clips `position: fixed` descendants
+  — nested inside it, the control stops floating the moment the hero scrolls away.
 
 **The asset is transcoded, never shipped raw.** The client master is 92 MB at
 15.9 Mbps — unshippable behind a loader with a 4s ceiling.

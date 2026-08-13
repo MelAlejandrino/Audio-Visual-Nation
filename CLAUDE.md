@@ -71,9 +71,17 @@ failure here, not reuse.
   unmuted `play()` on load — it fails silently and can take the playback with it — and set `muted` as
   a property, not a JSX attribute.
 - **The sound toggle floats and must stay reachable.** It is the only route to the audio and the only
-  way to stop it, so it is `fixed` and rendered **outside `SceneTrack`** — the hero section is
-  `overflow-clip`, which clips fixed descendants in Chrome. Don't move it back into the hero's floor
-  strip; a stop mechanism that scrolls away is not a mechanism.
+  way to stop it, so it is `fixed` top-centre and rendered **outside `SceneTrack`** — the hero
+  section is `overflow-clip`, which clips fixed descendants in Chrome. Don't move it back into the
+  hero's floor strip; a stop mechanism that scrolls away is not a mechanism.
+- **The sound toggle is a gauge, not a labelled button.** A rim tick-scale plus a `pathLength` level
+  arc — the banner's channel meter bent into a circle, which is what keeps it from reading as
+  borrowed chrome. Muted is a billboard: solid `--signal-hot` (7.6:1 with `--ground` type — never
+  `--ink`, that's 3.8:1) and a nudge every 4s. Playing is furniture: all of it stops and the blue
+  moves into the arc. No rings and no bloom behind it — both were built and cut.
+- **Minimising is a size control, never a dismiss.** The collapsed badge keeps the gauge and stays
+  the toggle, so the 1.4.2 stop mechanism can't be collapsed away. It folds itself once on unmute,
+  from the click handler — not an effect on `muted` — and never re-opens itself.
 - **The loader is on a timer and has nothing to press.** No gate, no "seen it" flag, no focus grab.
   Keep the `avn:loaded` dispatch synchronous anyway: it cues the hero's entrance *and* its playback,
   both of which want to be running before the blackout finishes.
